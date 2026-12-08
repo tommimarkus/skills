@@ -409,6 +409,35 @@ class RuntimeHostSmokeTest(unittest.TestCase):
                         label="test",
                     )
 
+    def test_claude_plugin_set_ignores_only_host_builtins(self) -> None:
+        expectations = smoke.load_expectations(REPO_ROOT)
+        installed = [
+            {
+                "id": f"{item.name}@{smoke.MARKETPLACE}",
+                "version": item.claude_version,
+                "enabled": True,
+            }
+            for item in expectations
+        ]
+        builtin = {
+            "id": "host-tool@builtin",
+            "version": "unknown",
+            "enabled": True,
+            "installPath": None,
+        }
+        smoke._verify_plugin_records([*installed, builtin], expectations, host="Claude")
+
+        unexpected = {
+            "other marketplace": {**builtin, "id": "host-tool@elsewhere"},
+            "installed from disk": {**builtin, "installPath": "/plugins/host-tool"},
+        }
+        for label, record in unexpected.items():
+            with self.subTest(label):
+                with self.assertRaisesRegex(smoke.SmokeFailure, "plugin set differs"):
+                    smoke._verify_plugin_records([*installed, record], expectations, host="Claude")
+        with self.assertRaisesRegex(smoke.SmokeFailure, "plugin set differs"):
+            smoke._verify_plugin_records([*installed[1:], builtin], expectations, host="Claude")
+
     def test_codex_discovery_checks_the_named_skill_resolved_path(self) -> None:
         root = Path("/isolated/plugin")
         expected = root / "skills/audit/SKILL.md"

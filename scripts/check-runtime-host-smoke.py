@@ -602,6 +602,11 @@ def expand_copilot(value: str, *, plugin_root: Path, plugin_data: Path) -> str:
     )
 
 
+def _is_claude_builtin(record: dict[str, Any]) -> bool:
+    """Claude Code lists its own bundled plugins, which have no install path."""
+    return str(record.get("id", "")).endswith("@builtin") and not record.get("installPath")
+
+
 def _verify_plugin_records(
     records: Sequence[dict[str, Any]],
     expectations: Sequence[PluginExpectation],
@@ -610,6 +615,8 @@ def _verify_plugin_records(
 ) -> None:
     by_name: dict[str, dict[str, Any]] = {}
     for record in records:
+        if host == "Claude" and _is_claude_builtin(record):
+            continue
         name = record.get("name")
         if not isinstance(name, str):
             plugin_id = record.get("id")
