@@ -16,6 +16,14 @@ commands and options that govern verification.
 
 ## Routine implementation
 
+Before launching checks, including ad hoc verification and diagnostics outside
+the test tree, plan their setup. When several checks share expensive setup, use
+the maintained batch runner or fixture at the narrowest safe scope. Give setup
+and teardown one owner. Keep mutable state isolated per check and clean up on
+failure. Use a fresh lifecycle when the check exercises startup, admission,
+recovery, tampering, or isolation itself. When introducing or changing shared
+setup, verify the expected setup count and failure cleanup with a focused check.
+
 1. Inspect existing tests. For new or changed observable behavior, reuse or
    extend a cohesive test where possible. Observe it fail for the intended
    reason at the cheapest level that proves the change. Use existing passing

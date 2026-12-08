@@ -46,7 +46,13 @@ standing-line rule — the invariant inline, never a bare pointer. Template:
 > tests before GREEN lands, rewriting each at the seam or deleting it; removing a behavior removes
 > its tests; shipped behavior stays covered by at least one test that fails on regression. Tests
 > reuse the suite's shared fixtures and helpers, share only immutable or safely resettable
-> infrastructure, keep mutable data, users, and sessions per test, and clean up even on failure.
+> infrastructure, and keep mutable data, users, and sessions per test.
+> Before launching checks, including ad hoc verification and diagnostics outside the test tree:
+> when several share expensive setup, use the maintained batch runner or fixture at the narrowest
+> safe scope. Give setup and teardown one owner. Keep mutable state isolated per check and clean up
+> on failure. Use a fresh lifecycle when the check exercises startup, admission, recovery,
+> tampering, or isolation itself. When introducing or changing shared setup, verify the expected
+> setup count and failure cleanup with a focused check.
 > Tests never depend on real sleeps, clocks, or the machine's locale or timezone.
 > Run the focused scenario for RED and GREEN, affected checks after convergence,
 > and broader checks at the project's declared cadence.
@@ -233,6 +239,14 @@ order:
   limitation only when it affects the result.
 
 ## Execution scope
+
+Plan setup before launching checks, under the standing block's shared-setup
+rule. A shared helper does not share its resource when every question starts a
+fresh process: collect the read-only questions about one prepared resource and
+run them as one batch. Where the project maintains no batch runner, one process
+that prepares the resource once is enough. Immutable inputs rebuilt inside a
+query are also repeated setup, even though timing reports them as query time.
+The repository owns any runnable check that enforces a setup count.
 
 - RED/GREEN: run the focused scenario only.
 - After convergence: run the affected module or component tests, following

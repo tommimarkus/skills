@@ -190,6 +190,15 @@ installed, so a shared support module stood in for `conftest.py`.
   shared support module, and read the new test's duration from the focused
   run. Its footer carried `cost` and `stack idioms n/a`.
 
+Two fresh-agent tabletop runs (Claude Sonnet, 2026-12-08) covered the batched
+probe and fresh lifecycle cases. One agent saw only the standing line, the other
+only `SKILL.md`; neither saw the rubric. Both planned one admission for the
+twelve scratch probes, fresh admission for the cold-start and tamper checks,
+separate door state per edit scenario, and a focused setup-count and
+failure-cleanup check. The agents described their plans and executed nothing,
+and no run used the earlier wording, so this shows the chosen plan, not observed
+execution or an improvement over the previous text.
+
 ## Boundary Decisions
 
 - Test-first enforcement while writing code, including the change
@@ -245,3 +254,14 @@ the synthetic cases carry behavioral expectations while structural tests cover
 the declared routes and integration contracts. These checks do not measure
 agent adherence or net workflow savings. The new guidance and synthetic cases
 are original to this repository.
+
+## Shared setup before launching checks (2026-12-08)
+
+Source: maintainer request reporting one Fivee verification session in which 34
+probe invocations each admitted the same campaign package, and one probe spent
+53 seconds rebuilding geometry for 11 immutable solids inside its query. Those
+figures are the maintainer's report and were not reproduced here. The earlier
+setup-lifetime rule governed how tests are written, so it did not reach ad hoc
+probes or the choice of how many processes to launch. Handling: original
+guidance and synthetic cases; no campaign content or third-party text copied.
+Repositories own runnable checks that enforce setup counts.

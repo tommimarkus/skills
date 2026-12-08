@@ -65,6 +65,12 @@ class TddPolicyContractTest(unittest.TestCase):
             with self.subTest(route=route):
                 self.assertIn(f"tdd-policy-behavior-{route}", cases)
 
+    def test_behavior_corpus_covers_batched_and_fresh_setup(self) -> None:
+        cases = eval_ids(f"{EVALS}/behavior-cases.jsonl")
+        for choice in ("batch-shared-setup-probes", "fresh-lifecycle-checks"):
+            with self.subTest(choice=choice):
+                self.assertIn(f"tdd-policy-behavior-{choice}", cases)
+
     def test_trigger_cases_distinguish_opt_in_from_installation_and_audit(self) -> None:
         cases = {
             case["id"]: case["expected_activation"]
