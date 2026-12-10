@@ -159,3 +159,17 @@ describe generated evaluations and shrinking; Lighthouse variability guidance
 (https://github.com/GoogleChrome/lighthouse/blob/main/docs/variability.md)
 recommends controlled local measurement when stability matters. Links ground
 facts; this repository owns the policy choices.
+
+## Environment and synchronization pitfalls (2026-12-10)
+
+Source: maintainer report that tests relying on waits, polling, and host-installed
+binaries passed both tdd-policy and Deep audits; the repository's own suite
+shows each pattern. Handling: original policy prose, codes, and synthetic
+golden and behavior cases; no third-party examples or text copied. Martin
+Fowler's "Eradicating Non-Determinism in Tests"
+(https://martinfowler.com/articles/nonDeterminism.html) grounds the preference
+of callbacks over bounded polling over sleeps and the wrapped clock; Bazel's
+hermeticity page (https://bazel.build/basics/hermeticity) grounds host binaries
+and leaked environment as hidden inputs. The deterministic-completion level,
+race-interleaving rule, skip-when-missing coverage loss, and changed-condition
+runs are this repository's policy choices, not measured improvements.

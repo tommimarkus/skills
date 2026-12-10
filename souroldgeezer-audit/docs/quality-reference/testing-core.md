@@ -137,3 +137,7 @@ lines.
   ("Testing Overview") — the small / medium / large test sizing taxonomy.
 - [Just Say No to More End-to-End Tests](https://testing.googleblog.com/2015/04/just-say-no-to-more-end-to-end-tests.html)
 - [Hermetic Servers](https://testing.googleblog.com/2012/10/hermetic-servers.html)
+
+### Determinism and hermeticity
+- Martin Fowler — [Eradicating Non-Determinism in Tests](https://martinfowler.com/articles/nonDeterminism.html) — ranks callbacks above bounded polling and both above fixed sleeps; wrap the clock.
+- Bazel — [Hermeticity](https://bazel.build/basics/hermeticity) — host binaries and leaked environment as hidden inputs; pinned, declared tools.
