@@ -23,13 +23,23 @@ https://www.selenium.dev/documentation/webdriver/
 
 ### `java.E-HC-F1` - fixed sleep instead of browser-observable wait
 
-Applies to: e2e
+Applies to: e2e. Specializes core `E-HC-F3`.
 
 Detection: `Thread.sleep`, `TimeUnit.sleep`, or arbitrary timeout waits appear
 before checking browser state.
 
 Rewrite: use Playwright web assertions, locator waits, or Selenium explicit
 waits tied to a user-visible state.
+
+### `java.E-HC-F5` - browser locale or timezone left to the machine
+
+Applies to: e2e. Specializes core `E-HC-F12`.
+
+Detection: Playwright `browser.newContext()` without `setLocale` / `setTimezoneId`,
+or Selenium/ChromeOptions without a `--lang` argument or timezone override,
+while the spec asserts rendered dates, numbers, or localized text.
+
+Rewrite: pin locale and timezone in the context or driver options.
 
 ### `java.E-HC-F2` - selector-only assertion has no user-visible oracle
 

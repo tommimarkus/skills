@@ -35,6 +35,13 @@ Commands below are examples only when they match the configured target.
 Missing or unexecuted identities are unknown; matching outcomes do not prove stability.
 
 
+Environment inventory (core "Static environment inventory" patterns):
+`thread::sleep|time::sleep|tokio::time::(timeout|interval)|Instant::now|sleep\(`;
+`Command::new|which::which|#\[ignore|return;\s*\}` near a tool check;
+`chrono::Local|Local::now|env::var\(|env::current_dir|MAIN_SEPARATOR|set_var|locale|TZ`;
+`#\[should_panic\]` without `expected =`;
+`thread::spawn` / `tokio::spawn` without a matching `join` / `.await`.
+
 Cheap rerun command for non-E2E scopes:
 
 ```bash

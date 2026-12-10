@@ -101,17 +101,19 @@ record, or boundary output.
 
 ### `rust.HC-3` -- spawned async work is not observed
 
-Applies to: unit, integration
+Applies to: unit, integration. Specializes core `HC-13` / `I-HC-A13`.
 
 Detection: a `tokio::spawn`, `async_std::task::spawn`, channel receiver, or
 join handle is dropped while the test asserts before completion.
 
 Rewrite: await the handle, assert the message/result, or expose a deterministic
-completion signal.
+completion signal. Also flag assertions inside a `std::thread::spawn` closure
+whose `JoinHandle` is never `join()`ed, and an `async` test body whose future is
+created but not `.await`ed.
 
 ### `rust.LC-1` -- broad `#[should_panic]`
 
-Applies to: unit, integration
+Applies to: unit, integration. Specializes core `LC-13`.
 
 Detection: `#[should_panic]` has no expected message or the test arranges many
 possible panic sites before the assertion point.
@@ -121,7 +123,7 @@ one contract and expected panic message.
 
 ### `rust.LC-2` -- ignored or serial tests hide required conditions
 
-Applies to: unit, integration
+Applies to: unit, integration. Specializes core `HC-15` / `I-HC-A14` when the condition is a host tool, and `SH-LC-8` when an early `return` silently skips.
 
 Detection: `#[ignore]`, `serial_test`, or a runner profile is needed for the
 test to pass but the opt-in command, global resource, or isolation reason is
@@ -129,6 +131,26 @@ not documented near the test or runner config.
 
 Rewrite: name the required resource and command, or isolate the state so the
 test can run with the normal suite.
+
+### `rust.HC-7` -- sleeping or host-dependent unit test
+
+Applies to: unit, integration (integration uses `I-HC-A12` / `I-HC-A14` / `I-LC-7`). Specializes core `HC-12`, `HC-14`, `HC-15`.
+
+Detection:
+- `std::thread::sleep` or `tokio::time::sleep` before an assertion on in-process
+  work, or between racing operations to widen the window. Good forms:
+  `tokio::time::pause()` / `advance(...)` (under `#[tokio::test(start_paused = true)]`),
+  `std::sync::Barrier`, channels, or awaiting the `JoinHandle`.
+- `std::process::Command::new("git"|"jq"|"docker"|...)` in a unit test, or a test
+  that returns early (`if which::which("x").is_err() { return; }`) so it passes
+  without running; prefer a provisioned fixture or an explicit failure.
+- `chrono::Local`, `Local::now()`, `std::env::var("TZ"|"LANG")`, `std::env::current_dir()`,
+  or `std::path::MAIN_SEPARATOR` / `std::path::Path::display()` built into an
+  expected value; use `chrono::Utc` / a fixed offset, an injected clock, and
+  literal expected separators per the contract.
+
+Low confidence for `MAIN_SEPARATOR` and `current_dir()` when the SUT itself
+exposes platform paths as its contract.
 
 ### `rust.POS-1` -- contract-derived table or property cases
 

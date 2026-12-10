@@ -14,6 +14,19 @@ Loaded after `core.md` when `SKILL.md` selects the integration rubric.
 
 ## Framework-Specific Integration Smells
 
+Environment and synchronization idioms for the integration rubric (core
+`I-HC-A12`..`I-HC-A14`, `I-LC-7`), alongside the smells below:
+
+- `I-HC-A12`: the unit addon's `Locale` / `TimeZone` / `Charset` default reads
+  and `File.separator` expected values, when the result crosses the boundary.
+- `I-HC-A14`: `new ProcessBuilder("git"|"jq"|...)`, or `assumeTrue(...)` /
+  `@EnabledIf` / `@DisabledIf` on tool or env-var presence with no lane declared
+  to fail instead of skip (`SH-HC-8` / `SH-LC-8`). A Testcontainers image the
+  test provisions is the good form.
+- `I-LC-7`: Awaitility `await().atMost(...)` or a sleep-loop around state that
+  exposes a `CompletableFuture`, `CountDownLatch`, or listener callback. Polling
+  is valid only for out-of-process state with no notification.
+
 ### `java.I-HC-A1` - integration test mocks the owned in-process boundary
 
 Applies to: integration

@@ -29,13 +29,19 @@ Core [SKILL.md § 0b step 5](../../../SKILL.md) already lists the canonical sub-
 
 ### `dotnet.E-LC-F1` — `Page.WaitForTimeoutAsync(...)` / `Thread.Sleep(...)` instead of a condition-based wait
 
-**Applies to:** `e2e` — sub-lane F (functional).
+**Applies to:** `e2e` — sub-lane F (functional); specializes core `E-HC-F3`.
 
 **Detection:** `\.WaitForTimeoutAsync\(` or `Thread\.Sleep\(` anywhere in a test body whose class routes to E2E (Playwright / Selenium base class, `IPage` injection, `[SetUpFixture]` with `PlaywrightServiceBrowserNUnit`, etc.).
 
 **Why low-confidence:** fixed-duration waits are flaky by construction — they fail on slow CI runners and waste time on fast ones. Sometimes legitimate when waiting for a non-observable side effect (e.g. a debounced analytics beacon), but that's rare. Flag with a note; the author can dismiss if the delay is genuinely tied to wall-clock time.
 
 **Rewrite:** use Playwright's auto-waiting assertions: `await Expect(locator).ToBeVisibleAsync()`, `await Expect(locator).ToHaveTextAsync("...")`, `await Expect(locator).ToHaveCountAsync(3)`, or `await locator.WaitForAsync(new() { State = WaitForSelectorState.Visible })` — all retry with a timeout until the condition holds.
+
+---
+
+### E2E locale and timezone idiom (core `E-HC-F12`)
+
+**Applies to:** `e2e`. `Browser.NewContextAsync(...)` / `NewContextAsync(new() {...})` with no `Locale` and `TimezoneId` while the spec asserts rendered dates, numbers, or language text. Rewrite: pin both in the context options; `dotnet.LC-8` covers the runner-side reads.
 
 ---
 

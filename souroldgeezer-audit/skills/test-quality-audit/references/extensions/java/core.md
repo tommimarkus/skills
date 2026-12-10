@@ -170,14 +170,16 @@ mocks tightly when they are unavoidable.
 
 ### `java.HC-4` - asynchronous behavior is not observed before assertion
 
-Applies to: unit, integration
+Applies to: unit, integration. Specializes core `HC-13` / `I-HC-A13` when the assertion lives in an unobserved thread, callback, or `@Async` task.
 
 Detection: test starts a `CompletableFuture`, `ExecutorService`, virtual thread,
 callback, or scheduled task and asserts before awaiting completion, joining the
 future, consuming the callback, or observing a deterministic completion signal.
 
 Rewrite: await the future/result, assert the emitted state, or expose a
-completion hook in the SUT boundary.
+completion hook in the SUT boundary. Also flag assertions inside a
+`Runnable`/`Thread` the test never joins, and `@Test void` bodies whose only
+assertion sits in a `catch` block.
 
 ### `java.LC-1` - parameterized/data-provider rows miss contract boundaries
 

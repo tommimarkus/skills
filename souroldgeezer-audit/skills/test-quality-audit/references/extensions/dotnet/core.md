@@ -126,11 +126,13 @@ These apply under **all three** rubrics — each is a defect a browser-driven sp
 
 ### `dotnet.LC-8` — `CultureInfo.CurrentCulture` / `CurrentUICulture` read in a test body without explicit set
 
-**Applies to:** `unit, integration, e2e`
+**Applies to:** `unit, integration, e2e` — specializes core `HC-12` (unit), `I-HC-A12` (integration), `E-HC-F12` (e2e).
 
 **Detection:** `CultureInfo\.(CurrentCulture|CurrentUICulture)` read anywhere in the test body without a preceding `CultureInfo\.(CurrentCulture|CurrentUICulture)\s*=\s*new CultureInfo\(` assignment or a `using` block that scopes the culture.
 
 **Why low-confidence:** the test will pass on the author's machine and fail on a CI agent whose locale differs. Parsing, formatting, and collation depend on culture; assertions on parsed dates / formatted numbers are the most common failure mode.
+
+**Also ambient (same specialization):** `TimeZoneInfo\.Local`, `\.ToLocalTime\(\)`, `Encoding\.Default`, and `ToString()` / `string.Format` / `DateTime.Parse` / `double.Parse` on a date or number without an `IFormatProvider` when the result reaches an assertion.
 
 **Rewrite:** set the culture explicitly per test (`CultureInfo.CurrentCulture = CultureInfo.InvariantCulture`) in the Arrange block, restored in a `Dispose` or `finally`, or inject an `IFormatProvider` into the SUT and use `CultureInfo.InvariantCulture` in the test.
 
@@ -138,7 +140,7 @@ These apply under **all three** rubrics — each is a defect a browser-driven sp
 
 ### `dotnet.LC-9` — Platform-specific path / line-ending / separator literal in a test body
 
-**Applies to:** `unit, integration, e2e`
+**Applies to:** `unit, integration, e2e` — specializes core `HC-12` / `I-HC-A12` where the expected value depends on the platform.
 
 **Detection:** any of the following in a test body without a platform-abstracting call:
 

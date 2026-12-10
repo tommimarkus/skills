@@ -39,6 +39,13 @@ Commands below are examples only when they match the configured target.
 Missing or unexecuted identities are unknown; matching outcomes do not prove stability.
 
 
+Environment inventory (core "Static environment inventory" patterns):
+`Thread\.sleep|TimeUnit\.\w+\.sleep|Awaitility|await\(\)|\.atMost\(`;
+`ProcessBuilder|Runtime\.getRuntime\(\)\.exec|assumeTrue|assumeFalse|@EnabledIf|@DisabledIf|@EnabledOnOs|@Disabled`;
+`Locale\.getDefault|TimeZone\.getDefault|ZoneId\.systemDefault|Charset\.defaultCharset|File\.separator|System\.lineSeparator|System\.getenv|user\.(dir|home|timezone)`;
+`String\.format\(` / `toUpperCase\(\)` / `toLowerCase\(\)` without a `Locale`;
+`assertThrows\((Exception|Throwable)\.class`.
+
 Cheap rerun command for non-E2E scopes:
 
 ```bash

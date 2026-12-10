@@ -12,6 +12,14 @@ Loaded after `core.md` when `SKILL.md` selects the integration rubric.
 
 ## Framework-Specific High-Confidence Smells
 
+Integration forms of the idioms in `rust.HC-7` ([`core.md`](core.md)): a
+`Command::new("git"|"docker"|...)` against a tool the project does not
+provision, or an early return / `#[ignore]` on tool presence with no lane that
+fails instead of skipping, is `I-HC-A14` (`SH-HC-8` / `SH-LC-8` when no lane is
+guaranteed to run it). `tokio::time::sleep` or a `loop { sleep }` around a
+`JoinHandle`, channel, or `Notify` that could be awaited is `I-LC-7`; polling is
+valid only for out-of-process state with no notification.
+
 ### `rust.I-HC-A1` -- shared external state without per-test ownership
 
 Applies to: integration

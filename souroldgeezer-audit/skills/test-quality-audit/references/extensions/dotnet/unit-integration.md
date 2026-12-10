@@ -138,6 +138,20 @@ When no richer contract is visible, fall back to generic sentinel signals:
 
 ---
 
+## Environment and synchronization idioms (core `HC-12`..`HC-15`, `LC-13`)
+
+Idioms for the core codes; clock and culture reads stay with `dotnet.HC-7` / `dotnet.LC-8` / `dotnet.LC-9` in [`core.md`](core.md). Under the integration rubric use the `I-` forms named in [`integration.md`](integration.md).
+
+**Applies to:** `unit, integration` — except where tagged.
+
+- `HC-14` (unit): `Thread\.Sleep\(`, `Task\.Delay\(` awaited before an assertion, or `SpinWait\.SpinUntil\(` on in-process work. Good forms: `TaskCompletionSource`, awaiting the returned `Task`, `FakeTimeProvider.Advance(...)`. A sleep placed between two racing operations to widen the window is the same finding; force the interleaving with a `TaskCompletionSource` / `ManualResetEventSlim` gate.
+- `HC-13`: `async void` test methods (the runner may not observe the failure), a `Task`-returning call without `await` or `.Wait()` before the assertion, and assertions inside a `Task.Run`, event handler, or callback that the test never awaits.
+- `HC-15` (unit): `Process\.Start\(`, `new ProcessStartInfo\(\s*"(git|jq|docker|node|bash|sh)` against a tool the project does not provision, or `[SkippableFact]` / `Skip\.If(Not)?\(` / `Assert\.Skip` keyed on tool presence.
+- `LC-13`: `Assert\.ThrowsAny<Exception>`, `Assert\.Throws<Exception>`, `.Should().Throw<Exception>()`, `Assert.That(..., Throws.Exception)` with no message, property, or inner-type check. `Assert.ThrowsAsync<ArgumentException>`-style typed forms are the good form.
+- Low confidence: `Environment.NewLine` / `Path.DirectorySeparatorChar` built into an expected value that the SUT builds from the same API mirrors the SUT; flag only when the SUT output is fixed.
+
+---
+
 ## Framework-specific positive signals (`dotnet.POS-*`)
 
 ### `dotnet.POS-1` — `[Theory]` with `TheoryData<...>` or `MemberData` covering distinct obligations
