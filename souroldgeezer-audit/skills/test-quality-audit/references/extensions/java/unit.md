@@ -53,7 +53,7 @@ try/catch success logic is the only oracle for value-bearing behavior.
 Rewrite: assert the returned value, state change, emitted event, or typed error
 path.
 
-## Framework-Specific Low-Confidence Smells## Framework-Specific Low-Confidence Smells
+## Framework-Specific Low-Confidence Smells
 
 ### `java.LC-4` - data provider hides inputs and expected values
 
