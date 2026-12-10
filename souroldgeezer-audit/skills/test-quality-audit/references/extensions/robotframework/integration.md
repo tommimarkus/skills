@@ -117,7 +117,7 @@ ${response}=    GET    ${BASE_URL}/orders/123    expected_status=200
   `Wait Until Keyword Succeeds    <n>x    <interval>    <readiness keyword>` is valid
   for out-of-process readiness with no notification (service, container, queue).
 - `I-HC-A12` machine-dependent: `Get Current Date` / `Get Time` or `Convert Date`
-  asserted against fixed text with no `time_zone` / `result_format` pinned, path
+  asserted against fixed text with no pinned time zone / `result_format` (`Get Current Date` `time_zone=UTC`; `Get Time    <format>    UTC`; `Convert Date` has no time zone argument and depends on local time only for epoch input), path
   separators typed into expected values instead of `${/}`, and
   `Get Environment Variable` reads of `TZ`, `LANG`, or `LC_*`.
 - `I-HC-A13` assertions that may never run: `FOR` over a response list that can be

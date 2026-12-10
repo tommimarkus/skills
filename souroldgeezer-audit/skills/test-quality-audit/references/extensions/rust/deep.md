@@ -64,9 +64,9 @@ the user opts in. Compare failing test names/binaries between runs.
 ### Static environment inventory
 
 Grep patterns for the core "Static environment inventory" step:
-`thread::sleep|time::sleep|tokio::time::(timeout|interval)|Instant::now|sleep\(`;
+`thread::sleep|time::sleep|tokio::time::interval|sleep\(` (`Instant::now` and `tokio::time::timeout` mostly nominate harmless deadline code: low confidence);
 `Command::new|which::which|#\[ignore|return;\s*\}` near a tool check;
-`chrono::Local|Local::now|env::var\(|env::current_dir|MAIN_SEPARATOR|set_var|locale|TZ`;
+`chrono::Local|Local::now|env::var\(|env::current_dir|MAIN_SEPARATOR|set_var|env::var\("(TZ|LANG|LC_\w+)"`;
 `#\[should_panic\]` without `expected =`;
 `thread::spawn` / `tokio::spawn` without a matching `join` / `.await`.
 

@@ -132,7 +132,7 @@ These apply under **all three** rubrics — each is a defect a browser-driven sp
 
 **Why low-confidence:** the test will pass on the author's machine and fail on a CI agent whose locale differs. Parsing, formatting, and collation depend on culture; assertions on parsed dates / formatted numbers are the most common failure mode.
 
-**Also ambient (same specialization):** `TimeZoneInfo\.Local`, `\.ToLocalTime\(\)`, `Encoding\.Default`, and `ToString()` / `string.Format` / `DateTime.Parse` / `double.Parse` on a date or number without an `IFormatProvider` when the result reaches an assertion.
+**Also ambient (same specialization):** `TimeZoneInfo\.Local`, `\.ToLocalTime\(\)`, `Encoding\.Default` (machine-dependent on .NET Framework `net4x` targets only; always UTF-8 on .NET Core / .NET 5+), and `ToString()` / `string.Format` / `DateTime.Parse` / `double.Parse` on a date or number without an `IFormatProvider` when the result reaches an assertion.
 
 **Rewrite:** set the culture explicitly per test (`CultureInfo.CurrentCulture = CultureInfo.InvariantCulture`) in the Arrange block, restored in a `Dispose` or `finally`, or inject an `IFormatProvider` into the SUT and use `CultureInfo.InvariantCulture` in the test.
 

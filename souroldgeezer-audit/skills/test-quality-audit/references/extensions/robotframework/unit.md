@@ -59,7 +59,7 @@ If `Cart Should Have Discount` calls `Apply Discount` again or reads only the sa
 ## Core-code idioms (unit)
 
 - `HC-12` machine-dependent result: `Get Current Date` / `Get Time` / `Convert Date`
-  asserted against fixed text with no pinned `time_zone` or `result_format`, and
+  asserted against fixed text with no pinned time zone or `result_format` (pins: DateTime `Get Current Date` `time_zone=UTC`; BuiltIn `Get Time    <format>    UTC`; `Convert Date` has no time zone argument and depends on local time only for epoch input), and
   expected values typed with `/` or `\` instead of `${/}` when the keyword is not
   platform-specific.
 - `HC-13` assertions that may never run: `FOR` over a list that can be empty with
@@ -70,8 +70,8 @@ If `Cart Should Have Discount` calls `Apply Discount` again or reads only the sa
 - `HC-15` host tool in a unit test: `Run Process` / `Start Process` of `jq`, `git`,
   `sed`, and similar to compute an expected value. `robotframework.HC-U2` already
   routes live `Process` use out of the unit lane.
-- `LC-13` catch-all error assertion: `Run Keyword And Expect Error    GLOB:*` or
-  `REGEXP:.*` with no specific message. Carve-out: the contract names no stable message.
+- `LC-13` catch-all error assertion: `Run Keyword And Expect Error    *` (a bare `*`; the expected error is a glob
+  by default), `GLOB:*`, or `REGEXP:.*` with no specific message. Carve-out: the contract names no stable message.
 
 ---
 

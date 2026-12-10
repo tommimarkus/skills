@@ -60,7 +60,7 @@ source set, rerun the project-specific integration command instead.
 ### Static environment inventory
 
 Grep patterns for the core "Static environment inventory" step:
-`Thread\.sleep|TimeUnit\.\w+\.sleep|Awaitility|await\(\)|\.atMost\(`;
+`Thread\.sleep|TimeUnit\.\w+\.sleep|Awaitility\.await\(|\bawait\(\)\.atMost|\.atMost\(` (bare `await()` also matches `CountDownLatch` / `Condition`, the good forms);
 `ProcessBuilder|Runtime\.getRuntime\(\)\.exec|assumeTrue|assumeFalse|@EnabledIf|@DisabledIf|@EnabledOnOs|@Disabled`;
 `Locale\.getDefault|TimeZone\.getDefault|ZoneId\.systemDefault|Charset\.defaultCharset|File\.separator|System\.lineSeparator|System\.getenv|user\.(dir|home|timezone)`;
 `String\.format\(` / `toUpperCase\(\)` / `toLowerCase\(\)` without a `Locale`;

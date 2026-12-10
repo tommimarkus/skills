@@ -61,7 +61,7 @@ Node-ecosystem refinements:
   `timezoneId` while the test asserts formatted dates, numbers, currency, or
   relative time. Pinned form: `use: { locale: 'en-US', timezoneId: 'UTC' }` or the
   same options on `newContext`. Cypress and WebdriverIO have no first-class
-  timezone option (`--lang=` browser launch args set the language; `cy.clock()`
+  timezone option (`--lang=` is a weak pin that changes only the Chrome UI language on Linux; set the `intl.accept_languages` preference and the browser process `LANG`/`LANGUAGE`; `cy.clock()`
   pins time only), so treat their missing pin as low confidence.
 - `E-HC-F3` script-evaluated polling: `page.evaluate` or `cy.window()` inside a
   hand-rolled retry loop. Valid forms: web-first `expect(locator)` assertions,

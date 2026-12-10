@@ -87,7 +87,7 @@ Cross-reference against `../nodejs/integration.md` auth scenario columns. Next.j
 Extends [`../nodejs/deep.md § Static environment inventory`](../nodejs/deep.md#static-environment-inventory). Also grep:
 
 - `playwright.config.*` `webServer` blocks with no `env` carrying `TZ` / `LANG`, and `use` blocks with no `locale` / `timezoneId`.
-- Server Component, Route Handler, and Server Action tests that format dates or numbers: `toLocale(Date|Time)?String\(\s*\)`, `Intl\.\w+\(\s*\)`.
+- Server Component, Route Handler, and Server Action tests that format dates or numbers: `toLocale(Date|Time)?String\(`, `Intl\.\w+\(` (flag only calls whose options lack `timeZone`, including calls with a locale but no `timeZone`; confirm by reading the call).
 
 ---
 

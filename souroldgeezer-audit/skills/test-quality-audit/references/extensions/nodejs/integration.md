@@ -217,7 +217,7 @@ test('GET /admin/users returns ok', async () => {
   `res.body` items that can be empty.
 - `I-HC-A14` host tool: `execSync('docker ...')`, `execSync('psql ...')`, `which`
   lookups, and `it.skipIf(...)`, `describe.skipIf(...)`, `describe.runIf(...)`,
-  `test.skip(cond)`, or an early `return` that turns a missing tool into a silent
+  `test.skip(cond)` (Playwright Test syntax), or an early `return` that turns a missing tool into a silent
   skip.
 
 ---

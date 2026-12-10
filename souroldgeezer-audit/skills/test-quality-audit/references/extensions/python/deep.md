@@ -92,10 +92,10 @@ non-E2E command and compare its test identities instead of introducing pytest.
 
 Patterns for the shared [static environment inventory](../../procedures/determinism-verification.md):
 
-- Sleeps and polling: `time.sleep(`, `asyncio.sleep(` in tests, `while .*(monotonic|time\.time)\(`, `tenacity`, `wait_for_`.
+- Sleeps and polling: `time.sleep(`, `asyncio.sleep(` in tests, `while .*(monotonic|time\.time)\(`, `tenacity`, `wait_for_timeout`.
 - Host tools: `shutil.which(`, `subprocess\.(run|check_output|Popen)\(\[`, `os\.system\(`.
-- Skips: `skipif`, `skipUnless`, `importorskip`, `pytest\.skip\(`.
-- Ambient settings: `locale\.`, `strftime`, `localtime`, `astimezone\(\)`, `fromtimestamp\(`, `os\.(sep|linesep)`, `getpreferredencoding`, `open\(` without `encoding=`, `environ\[?.*(TZ|LANG|LC_)`.
+- Skips: `(?i)skipif`, `skipUnless`, `self\.skipTest\(`, `importorskip`, `pytest\.skip\(`.
+- Ambient settings: `\blocale\.(setlocale|getlocale|format_string|strxfrm|strcoll|currency)`, `strftime\([^)]*%[abcxXp]`, `localtime`, `astimezone\(\)`, `fromtimestamp\(`, `os\.(sep|linesep)`, `getpreferredencoding`, `open\(` without `encoding=` (low confidence on Python 3.15+, where PEP 686 defaults to UTF-8 mode unless `PYTHONUTF8=0`), `environ\[?.*(TZ|LANG|LC_)`.
 
 ## Mutation tool
 

@@ -142,8 +142,8 @@ Patterns for the shared [static environment inventory](../../procedures/determin
 
 - Sleeps and polling: `setTimeout\(` inside `new Promise`, `sleep\(`, `waitFor\(`, `vi\.waitFor`, `setInterval\(`, `waitForTimeout\(`, `cy\.wait\(\s*\d`, `browser\.pause\(`.
 - Host tools: `child_process`, `execSync\(`, `spawnSync\(`, `execa\(`, `which\(`.
-- Skips: `\.skipIf\(`, `\.runIf\(`, `(it|test|describe)\.skip\(\s*[^)]`, `t\.skip\(`.
-- Ambient settings: `toLocale(Date|Time)?String\(\s*\)`, `Intl\.\w+\(\s*\)`, `localeCompare\(`, `getTimezoneOffset`, `process\.env\.(TZ|LANG|LC_)`, `path\.(sep|join)`, `os\.EOL`; Playwright config without `locale` / `timezoneId`.
+- Skips: `\.skipIf\(`, `\.runIf\(`, Playwright `test\.skip\(\s*[^'"`]` (a condition argument; a declared `it.skip('name', fn)` is not a conditional skip), `t\.skip\(`.
+- Ambient settings: `toLocale(Date|Time)?String\(`, `Intl\.\w+\(` (flag only calls whose options lack `timeZone`, including calls with a locale such as `toLocaleDateString('en-US')` or `new Intl.DateTimeFormat(undefined, {...})`; a regex cannot express the absence, so confirm by reading the call), `localeCompare\(`, `getTimezoneOffset`, `process\.env\.(TZ|LANG|LC_)`, `path\.(sep|join)`, `os\.EOL`; Playwright config without `locale` / `timezoneId`.
 
 ---
 

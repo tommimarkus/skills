@@ -94,10 +94,12 @@ Element Should Be Visible    css=.toast-success
 
 - `E-HC-F12` browser locale or timezone left to the machine: Browser Library
   `New Context` without `locale=` and `timezoneId=`, or SeleniumLibrary
-  `Open Browser` without a language option, while the test asserts formatted dates,
+  `Open Browser` without a language preference, while the test asserts formatted dates,
   numbers, currency, or relative time. Pinned forms: `New Context    locale=en-US
   timezoneId=UTC`; for Selenium, `Open Browser ... options=add_argument("--lang=en-US")`
-  (language only; low confidence for timezone). Carve-out: the test asserts only
+  (weak pin: on Linux `--lang` changes only the UI language, not `Intl`'s default locale or
+  `navigator.languages`; prefer the `intl.accept_languages` preference and the browser
+  process `LANG`/`LANGUAGE`; low confidence for timezone). Carve-out: the test asserts only
   locale-independent values or exercises the locale switch itself.
 - `E-HC-F3` script-evaluated polling: `Wait Until Keyword Succeeds` wrapping
   `Evaluate JavaScript` / `Execute Javascript` that reads DOM state; use Browser

@@ -104,7 +104,7 @@ failure and is not used as assertion substrate.
   `browser.new_context()` (or a pytest-playwright `browser_context_args` fixture)
   without `locale=` and `timezone_id=` while the test asserts formatted dates,
   numbers, currency, or relative time. Pinned forms: those two context arguments;
-  for Selenium, Chrome `--lang=...` / `intl.accept_languages` and
+  for Selenium, Chrome `intl.accept_languages` (Accept-Language and `navigator.languages`) plus the browser process `LANG`/`LANGUAGE` (`Intl` default; `--lang=...` alone is a weak pin that changes only the UI language on Linux) and
   `driver.execute_cdp_cmd("Emulation.setTimezoneOverride", ...)`. Carve-out: the
   test asserts only locale-independent values or exercises the locale switch itself.
 - `E-HC-F3` script-evaluated polling: `page.evaluate` / `execute_script` inside a

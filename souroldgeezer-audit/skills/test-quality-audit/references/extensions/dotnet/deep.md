@@ -118,7 +118,7 @@ Compare via `dotnet-trx` or a manual diff of the `<UnitTestResult outcome="Passe
 
 ### Static environment inventory
 
-Grep patterns for the core "Static environment inventory" step: `Thread\.Sleep|Task\.Delay|SpinWait\.SpinUntil|WaitForTimeoutAsync|\.Wait\(\s*\d`; `Process\.Start|ProcessStartInfo|SkippableFact|Skip\.If|Assert\.Skip|\[Fact\(Skip`; `CultureInfo\.Current|TimeZoneInfo\.Local|Encoding\.Default|Environment\.(NewLine|GetEnvironmentVariable|CurrentDirectory)|DirectorySeparatorChar|\.ToLocalTime\(`; `async void` in test files; `ThrowsAny<Exception>|Throw<Exception>`.
+Grep patterns for the core "Static environment inventory" step: `Thread\.Sleep|Task\.Delay|SpinWait\.SpinUntil|WaitForTimeoutAsync|\.Wait\(\s*\d`; `Process\.Start|ProcessStartInfo|SkippableFact|Skip\.If|Assert\.Skip|\[Fact\(Skip`; `CultureInfo\.Current|TimeZoneInfo\.Local|Encoding\.Default|Environment\.(NewLine|GetEnvironmentVariable|CurrentDirectory)|DirectorySeparatorChar|\.ToLocalTime\(`; `Encoding\.Default` nominates only `net4x` targets (always UTF-8 on .NET Core / .NET 5+); `async void` in test files; `ThrowsAny<Exception>|Throw(Async|Exactly)?<Exception>`.
 
 ### Gating
 

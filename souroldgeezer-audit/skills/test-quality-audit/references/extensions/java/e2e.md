@@ -119,8 +119,10 @@ role mismatch, or session expiry in a browser-visible way.
 Applies to: e2e.
 
 - `E-HC-F12`: Playwright `browser.newContext()` without `setLocale` /
-  `setTimezoneId`, or Selenium/ChromeOptions without a `--lang` argument or
-  timezone override, while the spec asserts rendered dates, numbers, or
+  `setTimezoneId`, or Selenium/ChromeOptions without an `intl.accept_languages` preference or
+  timezone override (`--lang` is a weak pin: on Linux it changes only the UI
+  language, not `Intl`'s default locale or `navigator.languages`; also set the
+  browser process `LANG`/`LANGUAGE`), while the spec asserts rendered dates, numbers, or
   localized text. Good form: pin locale and timezone in the context or driver
   options.
 

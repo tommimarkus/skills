@@ -115,10 +115,10 @@ conventions.
 - `HC-12` machine-dependent result: `locale.format_string`, `locale.strcoll`,
   `locale.strxfrm`, `time.strftime`, `time.localtime`, `datetime.fromtimestamp(ts)`
   or `.astimezone()` without a `tz`, `open(...)` without `encoding=` on non-ASCII
-  data, and expected values built from `os.sep`, `os.linesep`, or `os.path.join`
+  data (low confidence on Python 3.15+, where PEP 686 makes UTF-8 mode the default unless `PYTHONUTF8=0`), and expected values built from `os.sep`, `os.linesep`, or `os.path.join`
   when the SUT's contract is not platform-specific. Pinned forms: a fixture that
   calls `locale.setlocale` and restores it, `monkeypatch.setenv("TZ", ...)` plus
-  `time.tzset()`, explicit `tzinfo=timezone.utc`, `encoding="utf-8"`.
+  `time.tzset()` (Unix-only), explicit `tzinfo=timezone.utc` / `ZoneInfo(...)` (preferred where the SUT accepts one), `encoding="utf-8"`.
 - `HC-13` assertions that may never run: statements after the raising call inside
   a `with pytest.raises(...)` / `assertRaises` block; assertions in a `for` over
   a result that may be empty with no length or non-empty check; assertions in a

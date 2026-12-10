@@ -187,7 +187,7 @@ machine-dependent result or a wait.
   process reads dates).
 - `HC-13` assertions that may never run: `expect(...)` inside `.then(...)`, a
   callback, or a `catch` block with no `expect.assertions(n)` / `expect.hasAssertions()`
-  (or `t.plan(n)` under `node:test`); `async` callbacks passed to `forEach`; a loop
+  (or `t.plan(n)` under `node:test`, which counts only `t.assert.*` calls and subtests, not `node:assert` imports; Node v22.2.0 / v20.15.0+); `async` callbacks passed to `forEach`; a loop
   over a possibly empty collection; statements after the throwing call inside
   `expect(() => ...).toThrow(...)`. Unawaited forms stay `nodejs.HC-3` / `HC-7` / `HC-8`.
 - `HC-14` waiting instead of completing: `await new Promise(r => setTimeout(r, n))`,
