@@ -116,7 +116,7 @@ dotnet test tests/<Project>.Tests/<Project>.Tests.csproj \
 
 Compare via `dotnet-trx` or a manual diff of the `<UnitTestResult outcome="Passed|Failed|Skipped">` attributes.
 
-### Environment inventory
+### Static environment inventory
 
 Grep patterns for the core "Static environment inventory" step: `Thread\.Sleep|Task\.Delay|SpinWait\.SpinUntil|WaitForTimeoutAsync|\.Wait\(\s*\d`; `Process\.Start|ProcessStartInfo|SkippableFact|Skip\.If|Assert\.Skip|\[Fact\(Skip`; `CultureInfo\.Current|TimeZoneInfo\.Local|Encoding\.Default|Environment\.(NewLine|GetEnvironmentVariable|CurrentDirectory)|DirectorySeparatorChar|\.ToLocalTime\(`; `async void` in test files; `ThrowsAny<Exception>|Throw<Exception>`.
 

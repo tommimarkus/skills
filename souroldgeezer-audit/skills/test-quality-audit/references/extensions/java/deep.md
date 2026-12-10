@@ -38,14 +38,6 @@ and fixture lifecycle under [the shared comparison rule](../../procedures/determ
 Commands below are examples only when they match the configured target.
 Missing or unexecuted identities are unknown; matching outcomes do not prove stability.
 
-
-Environment inventory (core "Static environment inventory" patterns):
-`Thread\.sleep|TimeUnit\.\w+\.sleep|Awaitility|await\(\)|\.atMost\(`;
-`ProcessBuilder|Runtime\.getRuntime\(\)\.exec|assumeTrue|assumeFalse|@EnabledIf|@DisabledIf|@EnabledOnOs|@Disabled`;
-`Locale\.getDefault|TimeZone\.getDefault|ZoneId\.systemDefault|Charset\.defaultCharset|File\.separator|System\.lineSeparator|System\.getenv|user\.(dir|home|timezone)`;
-`String\.format\(` / `toUpperCase\(\)` / `toLowerCase\(\)` without a `Locale`;
-`assertThrows\((Exception|Throwable)\.class`.
-
 Cheap rerun command for non-E2E scopes:
 
 ```bash
@@ -64,6 +56,15 @@ Use only when the suite is small enough to finish under 60 seconds per run or
 the user opts in. Compare failing test classes/methods between runs. If the
 project separates integration tests under Maven Failsafe or a Gradle custom
 source set, rerun the project-specific integration command instead.
+
+### Static environment inventory
+
+Grep patterns for the core "Static environment inventory" step:
+`Thread\.sleep|TimeUnit\.\w+\.sleep|Awaitility|await\(\)|\.atMost\(`;
+`ProcessBuilder|Runtime\.getRuntime\(\)\.exec|assumeTrue|assumeFalse|@EnabledIf|@DisabledIf|@EnabledOnOs|@Disabled`;
+`Locale\.getDefault|TimeZone\.getDefault|ZoneId\.systemDefault|Charset\.defaultCharset|File\.separator|System\.lineSeparator|System\.getenv|user\.(dir|home|timezone)`;
+`String\.format\(` / `toUpperCase\(\)` / `toLowerCase\(\)` without a `Locale`;
+`assertThrows\((Exception|Throwable)\.class`.
 
 ## Mutation Tool
 

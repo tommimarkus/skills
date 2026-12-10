@@ -114,7 +114,7 @@ Applies to: e2e
 Detection: test covers successful auth plus denied access, logout invalidation,
 role mismatch, or session expiry in a browser-visible way.
 
-## Environment And Synchronization Idioms
+## Core-code idioms (e2e)
 
 Applies to: e2e.
 

@@ -14,9 +14,9 @@ The rubric-neutral smells in `core.md` (`dotnet.HC-1` through `dotnet.HC-7`, `do
 
 ---
 
-## Environment and synchronization idioms (core `I-HC-A12`..`I-HC-A14`, `I-LC-7`)
+## Core-code idioms (integration)
 
-**Applies to:** `integration`. Same .NET idioms as [`unit-integration.md`](unit-integration.md#environment-and-synchronization-idioms-core-hc-12hc-15-lc-13), with these integration forms:
+**Applies to:** `integration`. Same .NET idioms as [`unit-integration.md`](unit-integration.md#core-code-idioms-unit--integration), with these integration forms:
 
 - `I-HC-A14`: `Process.Start("git"|"docker"|...)`, or `[SkippableFact]` / `Skip.IfNot(...)` on a binary, container runtime, or env var. Flag the skip as unguaranteed when no CI lane is declared to fail instead of skip (`SH-HC-8` / `SH-LC-8`); a Testcontainers fixture that provisions its own image is the good form.
 - `I-LC-7`: `SpinWait.SpinUntil(...)`, a `while` loop with `Task.Delay`, or a polling helper around `IHost` / `WebApplicationFactory` work that exposes a `TaskCompletionSource`, `IHostApplicationLifetime` event, or awaitable result. Polling is valid only for out-of-process state with no notification.

@@ -93,7 +93,7 @@ Applies to: e2e
 Detection: screenshots, logs, traces, or DOM captures are produced on failure
 and are not used as the assertion substrate.
 
-## Environment And Synchronization Idioms
+## Core-code idioms (e2e)
 
 Applies to: e2e.
 

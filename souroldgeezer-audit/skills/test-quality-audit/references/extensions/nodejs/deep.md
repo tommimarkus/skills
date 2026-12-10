@@ -136,8 +136,6 @@ Run twice (swap `run1` for `run2` on the second run). Diff the JUnit XML outputs
 - **Total elapsed time from run 1:** if run 1 takes more than 60 seconds, warn the user before running run 2. Abort if the user declines.
 - **E2E projects:** never run. Browser-driven suites require different tooling (see [SKILL.md § Determinism verification](../../../SKILL.md)).
 
----
-
 ### Static environment inventory
 
 Patterns for the shared [static environment inventory](../../procedures/determinism-verification.md). It is static, so it also applies to E2E files:

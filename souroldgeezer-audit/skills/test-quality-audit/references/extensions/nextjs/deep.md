@@ -82,7 +82,7 @@ Cross-reference against `../nodejs/integration.md` auth scenario columns. Next.j
 
 ---
 
-### Static environment inventory (Next.js additions)
+## Static environment inventory (Next.js additions)
 
 Extends [`../nodejs/deep.md § Static environment inventory`](../nodejs/deep.md#static-environment-inventory). Also grep:
 

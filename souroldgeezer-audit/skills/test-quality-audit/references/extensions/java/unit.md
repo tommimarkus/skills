@@ -100,7 +100,7 @@ Applies to: unit
 Detection: `CompletableFuture`, callback, channel, or executor work is awaited
 through a bounded deterministic signal before the assertion.
 
-## Environment And Synchronization Idioms
+## Core-code idioms (unit)
 
 Applies to: unit. Keyed by core code; `java.HC-7` above owns the sleep form.
 

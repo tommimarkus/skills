@@ -34,14 +34,6 @@ and fixture lifecycle under [the shared comparison rule](../../procedures/determ
 Commands below are examples only when they match the configured target.
 Missing or unexecuted identities are unknown; matching outcomes do not prove stability.
 
-
-Environment inventory (core "Static environment inventory" patterns):
-`thread::sleep|time::sleep|tokio::time::(timeout|interval)|Instant::now|sleep\(`;
-`Command::new|which::which|#\[ignore|return;\s*\}` near a tool check;
-`chrono::Local|Local::now|env::var\(|env::current_dir|MAIN_SEPARATOR|set_var|locale|TZ`;
-`#\[should_panic\]` without `expected =`;
-`thread::spawn` / `tokio::spawn` without a matching `join` / `.await`.
-
 Cheap rerun command for non-E2E scopes:
 
 ```bash
@@ -68,6 +60,15 @@ The cargo-nextest docs state that doctests are not supported by nextest; keep
 
 Run only when the suite is small enough to finish under 60 seconds per run or
 the user opts in. Compare failing test names/binaries between runs.
+
+### Static environment inventory
+
+Grep patterns for the core "Static environment inventory" step:
+`thread::sleep|time::sleep|tokio::time::(timeout|interval)|Instant::now|sleep\(`;
+`Command::new|which::which|#\[ignore|return;\s*\}` near a tool check;
+`chrono::Local|Local::now|env::var\(|env::current_dir|MAIN_SEPARATOR|set_var|locale|TZ`;
+`#\[should_panic\]` without `expected =`;
+`thread::spawn` / `tokio::spawn` without a matching `join` / `.await`.
 
 ## Mutation Tool
 

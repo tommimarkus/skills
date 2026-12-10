@@ -138,7 +138,7 @@ When no richer contract is visible, fall back to generic sentinel signals:
 
 ---
 
-## Environment and synchronization idioms (core `HC-12`..`HC-15`, `LC-13`)
+## Core-code idioms (unit + integration)
 
 Idioms for the core codes; clock and culture reads stay with `dotnet.HC-7` / `dotnet.LC-8` / `dotnet.LC-9` in [`core.md`](core.md). Under the integration rubric use the `I-` forms named in [`integration.md`](integration.md).
 

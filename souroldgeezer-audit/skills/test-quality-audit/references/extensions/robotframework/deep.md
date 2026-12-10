@@ -65,8 +65,6 @@ Compare the two xUnit files by test case name and outcome. Only pass/fail diverg
 - **E2E suites:** never run. Browser / mobile UI suites require target-specific flake investigation instead of a full duplicate run.
 - **Parallel suites:** preserve `pabot` when it is the configured runner. Serial `robot` is a separately authorized diagnostic and does not establish parallel-run stability.
 
----
-
 ### Static environment inventory
 
 Patterns for the shared [static environment inventory](../../procedures/determinism-verification.md); it is static, so it also applies to E2E suites:

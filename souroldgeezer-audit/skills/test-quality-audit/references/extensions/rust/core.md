@@ -146,7 +146,7 @@ Applies to: unit, integration
 Detection: a trait fake, temporary directory, fake clock, in-memory repository,
 or channel receiver lets the test assert an observable result.
 
-## Environment And Synchronization Idioms
+## Core-code idioms (unit + integration)
 
 Applies to: unit, integration (integration uses `I-HC-A12` / `I-HC-A14` / `I-LC-7`).
 Keyed by core code.

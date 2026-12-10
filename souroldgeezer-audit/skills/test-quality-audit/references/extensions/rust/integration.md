@@ -12,7 +12,7 @@ Loaded after `core.md` when `SKILL.md` selects the integration rubric.
 
 ## Framework-Specific High-Confidence Smells
 
-Integration forms of the idioms in [`core.md`](core.md#environment-and-synchronization-idioms): a
+Integration forms of the idioms in [`core.md`](core.md#core-code-idioms-unit--integration): a
 `Command::new("git"|"docker"|...)` against a tool the project does not
 provision, or an early return / `#[ignore]` on tool presence with no lane that
 fails instead of skipping, is `I-HC-A14` (`SH-HC-8` / `SH-LC-8` when no lane is
