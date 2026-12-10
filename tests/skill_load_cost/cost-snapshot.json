@@ -1,9 +1,9 @@
 {
   "quick-node-unit": 27309,
-  "deep-nextjs-suite": 55871,
+  "deep-nextjs-suite": 55989,
   "quick-python-unit": 15214,
-  "deep-python-suite": 22461,
-  "deep-python-suite-recovery": 24296,
+  "deep-python-suite": 22579,
+  "deep-python-suite-recovery": 24414,
   "quick-node-e2e": 27644,
   "deep-dotnet-e2e": 26505,
   "lean-audit-prose": 8955,
