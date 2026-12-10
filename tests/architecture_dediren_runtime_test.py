@@ -18,7 +18,6 @@ import subprocess
 import tarfile
 import tempfile
 import threading
-import time
 import unittest
 from unittest import mock
 from pathlib import Path
@@ -323,14 +322,36 @@ class ProvisioningTest(unittest.TestCase):
         payload, checksums = fake_release(version)
         downloads = []
         underlying = stub_fetch(payload, checksums)
+        workers = 4
+        arrived = threading.Condition()
+        arrivals = 0
+        real_locked = runtime._locked
+
+        def counting_locked(lock_path: Path, wait_seconds: float) -> Any:
+            nonlocal arrivals
+            with arrived:
+                arrivals += 1
+                arrived.notify_all()
+            return real_locked(lock_path, wait_seconds)
 
         def counting_fetch(url: str, total_timeout: float) -> bytes:
             if not url.endswith("/SHA256SUMS"):
                 downloads.append(url)
-                time.sleep(0.05)  # widen the window a lost race would exploit
+                # Forced interleaving: the lock holder does not publish until every
+                # worker has passed the unlocked fast-path check and reached the
+                # install lock, so a missing lock or a missing post-lock re-check
+                # downloads more than once.
+                with arrived:
+                    if not arrived.wait_for(lambda: arrivals == workers, timeout=10):
+                        raise AssertionError(
+                            f"only {arrivals} of {workers} workers reached the install lock"
+                        )
             return underlying(url, total_timeout)
 
         runtime.fetch = counting_fetch
+        locked_patch = mock.patch.object(runtime, "_locked", counting_locked)
+        locked_patch.start()
+        self.addCleanup(locked_patch.stop)
         results: list[Path] = []
         errors: list[BaseException] = []
 
@@ -342,11 +363,12 @@ class ProvisioningTest(unittest.TestCase):
             except BaseException as exc:  # noqa: BLE001 - surfaced by the assertion below
                 errors.append(exc)
 
-        threads = [threading.Thread(target=worker) for _ in range(4)]
+        threads = [threading.Thread(target=worker) for _ in range(workers)]
         for thread in threads:
             thread.start()
         for thread in threads:
             thread.join(timeout=60)
+            self.assertFalse(thread.is_alive(), "a provisioning worker did not finish")
 
         self.assertEqual(errors, [])
         self.assertEqual(len(results), 4)
