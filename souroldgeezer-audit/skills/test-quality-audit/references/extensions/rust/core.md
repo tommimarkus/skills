@@ -149,7 +149,6 @@ or channel receiver lets the test assert an observable result.
 ## Core-code idioms (unit + integration)
 
 Applies to: unit, integration (integration uses `I-HC-A12` / `I-HC-A14` / `I-LC-7`).
-Keyed by core code.
 
 - `HC-14`: `std::thread::sleep` or `tokio::time::sleep` before an assertion on
   in-process work, or between racing operations to widen the window. Good forms:

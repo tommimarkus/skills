@@ -102,7 +102,7 @@ test('updates the user', async () => {
 
 ## Core-code idioms (integration)
 
-Layer on [`../nodejs/integration.md § Core-code idioms`](../nodejs/integration.md); cite the core code.
+Layer on [`../nodejs/integration.md § Core-code idioms`](../nodejs/integration.md).
 
 - `I-HC-A5` / `I-LC-7` waiting after a Server Action or Route Handler call: a
   `setTimeout` sleep or `waitFor` where the handler's returned promise already

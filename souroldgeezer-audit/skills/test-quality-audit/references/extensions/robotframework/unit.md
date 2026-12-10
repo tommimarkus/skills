@@ -58,8 +58,6 @@ If `Cart Should Have Discount` calls `Apply Discount` again or reads only the sa
 
 ## Core-code idioms (unit)
 
-Cite the core code; do not add a `robotframework.*` code.
-
 - `HC-12` machine-dependent result: `Get Current Date` / `Get Time` / `Convert Date`
   asserted against fixed text with no pinned `time_zone` or `result_format`, and
   expected values typed with `/` or `\` instead of `${/}` when the keyword is not

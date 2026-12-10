@@ -28,18 +28,17 @@ Prefer synchronization in this order:
    and timeout from a project constant and report the last observed state on
    failure.
 
-The timeout bounds failure only; success comes from the observed state. Readiness
-polling and auto-retrying assertions are valid at level 3 when they observe the
-actual required state, so do not flag them merely for using a timeout, including
-in setup. Polling skips the order when the subject offers a completion handle or
-notification, or when the polled state is in process; it is slower than the
-signal it replaces and its timeout is a guess about load. Concurrency tests
-force the interleaving under test with barriers, latches, or a controlled
-scheduler. A sleep that widens a race window makes the test pass or fail by
-timing. Fixed sleeps, success based only on elapsed time, and retries that repeat
-failed operations until an error disappears conceal missing synchronization or
-failure; those remain findings. Distinguish a contractually retrying SUT from a
-test that masks its failure.
+The timeout bounds failure only; success comes from the observed state.
+Readiness polling and auto-retrying assertions are valid at level 3 when they
+observe the actual required state, so do not flag them merely for using a
+timeout, including in setup. Polling skips the order when the subject offers a
+completion handle or notification, or when the polled state is in process.
+Concurrency tests force the interleaving with barriers, latches, or a controlled
+scheduler; a sleep that widens a race window decides the outcome by timing.
+Fixed sleeps, success based only on elapsed time, and retries that repeat failed
+operations until an error disappears conceal missing synchronization or failure;
+those remain findings. Distinguish a contractually retrying SUT from a test that
+masks its failure.
 
 Evaluate parameterized and generated tests by the distinct obligations they
 protect and their actual execution cost, not test-function count. Equal expected

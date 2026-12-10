@@ -112,9 +112,6 @@ conventions.
 
 ## Core-code idioms (unit)
 
-Python detection for core environment and synchronization codes; the core
-definitions own the rubric. Cite the core code, not a new `python.*` code.
-
 - `HC-12` machine-dependent result: `locale.format_string`, `locale.strcoll`,
   `locale.strxfrm`, `time.strftime`, `time.localtime`, `datetime.fromtimestamp(ts)`
   or `.astimezone()` without a `tz`, `open(...)` without `encoding=` on non-ASCII

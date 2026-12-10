@@ -218,8 +218,7 @@ test('GET /admin/users returns ok', async () => {
 - `I-HC-A14` host tool: `execSync('docker ...')`, `execSync('psql ...')`, `which`
   lookups, and `it.skipIf(...)`, `describe.skipIf(...)`, `describe.runIf(...)`,
   `test.skip(cond)`, or an early `return` that turns a missing tool into a silent
-  skip. Carve-out: a lane that provisions the tool at a declared version and fails
-  on skips. Record unknown when no lane evidence is available.
+  skip.
 
 ---
 

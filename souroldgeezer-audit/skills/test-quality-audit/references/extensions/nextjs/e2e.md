@@ -64,7 +64,7 @@ The `toBeEnabled()` assertion is a hydration gate — Playwright retries until t
 
 ## Core-code idioms (e2e)
 
-Layer on [`../nodejs/e2e.md § Core-code idioms`](../nodejs/e2e.md); cite the core code.
+Layer on [`../nodejs/e2e.md § Core-code idioms`](../nodejs/e2e.md).
 
 - `E-HC-F12` server-rendered locale or timezone: the `next dev` / `next start`
   process formats Server Component output with its own `TZ` and `LANG`, which the

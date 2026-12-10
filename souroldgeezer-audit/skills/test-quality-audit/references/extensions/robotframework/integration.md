@@ -126,8 +126,7 @@ ${response}=    GET    ${BASE_URL}/orders/123    expected_status=200
 - `I-HC-A14` host tool: `Run Process` / `Start Process` of `docker`, `psql`, `jq`,
   and similar, and `Skip If` / `Skip` / `Pass Execution If` keyed on tool presence
   (`Evaluate    shutil.which('tool')    modules=shutil`) so a missing tool is a
-  silent skip. Carve-out: a lane that provisions the tool at a declared version and
-  fails on skips. Record unknown when no lane evidence is available.
+  silent skip.
 
 ---
 

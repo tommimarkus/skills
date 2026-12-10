@@ -102,7 +102,7 @@ through a bounded deterministic signal before the assertion.
 
 ## Core-code idioms (unit)
 
-Applies to: unit. Keyed by core code; `java.HC-7` above owns the sleep form.
+Applies to: unit. `java.HC-7` above owns the sleep form.
 
 - `HC-12`: `Locale.getDefault()`, `TimeZone.getDefault()`, `ZoneId.systemDefault()`,
   `Charset.defaultCharset()`, `String.format(...)` / `toUpperCase()` without a

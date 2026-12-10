@@ -174,9 +174,8 @@ When no richer contract is visible, fall back to generic sentinel signals:
 
 ## Core-code idioms (unit + integration)
 
-Node detection for core environment and synchronization codes; cite the core
-code, not a new `nodejs.*` code. `nodejs.HC-4` stays a `HC-11` refinement: a
-real-clock read is not by itself a machine-dependent result or a wait.
+`nodejs.HC-4` stays a `HC-11` refinement: a real-clock read is not by itself a
+machine-dependent result or a wait.
 
 - `HC-12` machine-dependent result: `Intl.DateTimeFormat()`, `Intl.NumberFormat()`,
   `toLocaleString()`, `toLocaleDateString()`, or `localeCompare()` with no locale

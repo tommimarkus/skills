@@ -72,6 +72,11 @@ Every extension file must include these sections, in this order:
 5. **Framework-specific positive signals** (`<ext>.POS-N`, `<ext>.I-POS-N`) — patterns to reward explicitly.
 6. **Framework-specific integration smells section** (optional grouping) — extensions may group their integration-only smells (`<ext>.I-HC-A-N`, `<ext>.I-HC-B-N`, `<ext>.I-LC-N`, `<ext>.I-POS-N`) in a dedicated section after the unit-rubric smells for readability. Required content is the same as sections 3–5; only the grouping is optional.
 7. **Carve-outs** — explicit list of core smells suppressed for idiomatic patterns in this stack. Each carve-out references the core code it suppresses and describes the exact pattern.
+7a. **Core-code idioms** (optional) — `## Core-code idioms (<rubric>)` bullets
+   keyed by the core code they detect, with good forms and low-confidence
+   notes. Use them when a core code needs only stack detection; cite the core
+   code, never a new `<ext>.*` code. The stack's `deep.md` carries the matching
+   grep patterns under `Static environment inventory`.
 8. **Mutation tool** — the mutation-testing tool appropriate for this stack. This section is consumed by the core skill's deep-mode workflow; it must include these subsections in this order:
    1. **Tool name and link.**
    2. **Install instructions** — the exact commands a user should run to install the tool. These are printed verbatim in the audit output when the tool is not installed, so that the user can enable mutation testing for a future audit.

@@ -38,8 +38,7 @@ not need either run.
 
 ## Changed-condition runs
 
-Two runs on the same machine cannot expose dependence on that machine. When the
-inventory names a suspected dependence and task authority covers it, a bounded
+When the inventory names a suspected dependence and task authority covers it, a bounded
 run of the affected tests under one changed condition can confirm it: a
 different locale or non-UTC timezone with daylight saving, a reduced `PATH`
 without the suspected tool, or added parallelism or CPU load for a suspected

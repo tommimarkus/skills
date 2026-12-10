@@ -179,9 +179,7 @@ count as upgrade-path coverage.
 - `I-HC-A14` host tool: `subprocess.run([...])` of `docker`, `psql`, `pg_dump`,
   `jq`, and similar; `@pytest.mark.skipif(shutil.which("tool") is None, ...)`,
   `@unittest.skipUnless(shutil.which(...), ...)`, and `pytest.importorskip(...)`
-  that turn a missing tool into a silent skip. Carve-out: a lane that provisions
-  the tool at a declared version and treats skips as failures. Record unknown
-  when no lane evidence is available.
+  that turn a missing tool into a silent skip.
 
 ## Carve-Outs
 
