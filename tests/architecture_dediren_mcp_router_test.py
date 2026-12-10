@@ -4,7 +4,6 @@ import signal
 import subprocess
 import tempfile
 import textwrap
-import time
 import unittest
 from pathlib import Path
 
@@ -37,16 +36,6 @@ def run_router(messages: list[dict], *, env: dict[str, str]) -> subprocess.Compl
 def responses_by_id(result: subprocess.CompletedProcess[str]) -> dict[object, dict]:
     responses = [json.loads(line) for line in result.stdout.splitlines() if line.startswith("{")]
     return {response.get("id"): response for response in responses if "id" in response}
-
-
-def wait_for_log_line(path: Path, predicate, timeout: float = 5.0) -> None:
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if path.exists() and any(
-            predicate(line) for line in path.read_text(encoding="utf-8").splitlines()
-        ):
-            return
-        time.sleep(0.05)
 
 
 def close_process(process: subprocess.Popen[str]) -> None:
@@ -1031,15 +1020,12 @@ class ArchitectureDedirenMcpRouterTest(unittest.TestCase):
                 )
                 process.stdin.flush()
                 self.assertIn("result", json.loads(process.stdout.readline()))
-                wait_for_log_line(
-                    lifecycle_log,
-                    lambda line: line.startswith(f"stop {root.resolve()} "),
-                    timeout=3,
-                )
-                log_lines = (
-                    lifecycle_log.read_text(encoding="utf-8").splitlines()
-                    if lifecycle_log.exists()
-                    else []
+                # The catalog backend is reaped before the catalog response is
+                # returned, so its stop line is already written.
+                log_lines = lifecycle_log.read_text(encoding="utf-8").splitlines()
+                self.assertTrue(
+                    any(line.startswith(f"stop {root.resolve()} ") for line in log_lines),
+                    log_lines,
                 )
                 self.assertIsNone(process.poll(), "router exited with its catalog backend")
                 process.stdin.write(
@@ -1051,11 +1037,6 @@ class ArchitectureDedirenMcpRouterTest(unittest.TestCase):
                 process.wait(timeout=10)
             finally:
                 close_process(process)
-
-        self.assertTrue(
-            any(line.startswith(f"stop {root.resolve()} ") for line in log_lines),
-            log_lines,
-        )
 
     @unittest.skipUnless(hasattr(signal, "SIGTERM"), "requires process signals")
     def test_router_termination_closes_the_live_workspace_backend(self) -> None:
@@ -1102,11 +1083,7 @@ class ArchitectureDedirenMcpRouterTest(unittest.TestCase):
                 process.wait(timeout=10)
             finally:
                 close_process(process)
-            # Predicate-based wait: the child flushes its lifecycle log asynchronously after termination.
-            wait_for_log_line(
-                lifecycle_log,
-                lambda line: line.startswith("stop ") and str(workspace.resolve()) in line,
-            )
+            # The router exits only after Backend.close has waited for the backend to stop.
             log_lines = lifecycle_log.read_text(encoding="utf-8").splitlines()
 
         workspace_events = [line for line in log_lines if str(workspace.resolve()) in line]
