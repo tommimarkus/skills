@@ -1128,11 +1128,19 @@ class LauncherContractTest(unittest.TestCase):
             probe = root / "probe-dediren"
             probe.write_text('#!/bin/sh\nprintf "probe-args:%s\\n" "$*"\n', encoding="utf-8")
             probe.chmod(0o755)
+            # The runtime's Java 21 probe must not depend on the host's Java.
+            java = root / "java"
+            java.write_text(
+                "#!/usr/bin/env bash\nprintf 'openjdk version \"21.0.2\" 2024-01-16\\n' >&2\n",
+                encoding="utf-8",
+            )
+            java.chmod(0o755)
             env = {
                 **os.environ,
                 "DEDIREN_COMMAND": str(probe),
                 "DEDIREN_HOME": str(root / "home"),
                 "DEDIREN_AUTO_INSTALL": "0",
+                "JAVACMD": str(java),
             }
 
             result = subprocess.run(
@@ -1146,16 +1154,6 @@ class LauncherContractTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("probe-args:mcp --root", result.stdout)
         self.assertIn(str(workspace.resolve()), result.stdout)
-
-    def empty_bin(self) -> str:
-        directory = Path(tempfile.mkdtemp())
-        self.addCleanup(lambda: directory.rmdir())
-        return str(directory)
-
-    def missing_home(self) -> str:
-        base = Path(tempfile.mkdtemp())
-        self.addCleanup(lambda: base.rmdir())
-        return str(base / "absent")
 
 
 if __name__ == "__main__":

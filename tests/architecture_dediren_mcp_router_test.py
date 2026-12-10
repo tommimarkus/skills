@@ -20,6 +20,17 @@ SCRIPTS = (
 LAUNCHER = SCRIPTS / "dediren-mcp.sh"
 
 
+def write_fake_java(root: Path) -> Path:
+    """A stand-in `java` so the runtime's Java 21 probe does not depend on the host."""
+    java = root / "java"
+    java.write_text(
+        "#!/usr/bin/env bash\nprintf 'openjdk version \"21.0.2\" 2024-01-16\\n' >&2\n",
+        encoding="utf-8",
+    )
+    java.chmod(0o755)
+    return java
+
+
 def run_router(messages: list[dict], *, env: dict[str, str]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["bash", str(LAUNCHER)],
@@ -382,7 +393,9 @@ class ArchitectureDedirenMcpRouterTest(unittest.TestCase):
             timeout = run_router([{"jsonrpc": "2.0", "id": 7, "method": "resources/list", "params": {}}],
                                  env={**os.environ, "DEDIREN_MCP_LAUNCHER": str(backend),
                                       "FAKE_HANG_METHOD": "resources/list",
-                                      "DEDIREN_MCP_STARTUP_TIMEOUT_SEC": "0.2",
+                                      # Must exceed the fake backend's startup: this timeout also bounds the
+                                      # server/discover and initialize handshake, not only the hung request.
+                                      "DEDIREN_MCP_STARTUP_TIMEOUT_SEC": "1.0",
                                       "FAKE_LIFECYCLE_LOG": str(root / "timeout.log")})
             timeout_events = (root / "timeout.log").read_text(encoding="utf-8")
             malformed_read = run_router(
@@ -530,6 +543,7 @@ class ArchitectureDedirenMcpRouterTest(unittest.TestCase):
                     **os.environ,
                     "DEDIREN_COMMAND": str(fake_backend),
                     "DEDIREN_TEST_API_TOKEN": secret_sentinel,
+                    "JAVACMD": str(write_fake_java(root)),
                 },
             )
 
@@ -632,7 +646,11 @@ class ArchitectureDedirenMcpRouterTest(unittest.TestCase):
                 ),
                 capture_output=True,
                 timeout=30,
-                env={**os.environ, "DEDIREN_COMMAND": str(fake_backend)},
+                env={
+                    **os.environ,
+                    "DEDIREN_COMMAND": str(fake_backend),
+                    "JAVACMD": str(write_fake_java(root)),
+                },
             )
 
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -897,7 +915,7 @@ class ArchitectureDedirenMcpRouterTest(unittest.TestCase):
                 env={
                     **os.environ,
                     "DEDIREN_MCP_LAUNCHER": str(fake_backend),
-                    "DEDIREN_MCP_STARTUP_TIMEOUT_SEC": "0.2",
+                    "DEDIREN_MCP_STARTUP_TIMEOUT_SEC": "1.0",
                     "FAKE_HANG_METHOD": "tools/list",
                     "FAKE_LIFECYCLE_LOG": str(lifecycle_log),
                 },
