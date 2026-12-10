@@ -1,9 +1,11 @@
 import json
 import os
+import queue
 import signal
 import subprocess
 import tempfile
 import textwrap
+import threading
 import unittest
 from pathlib import Path
 
@@ -49,7 +51,70 @@ def responses_by_id(result: subprocess.CompletedProcess[str]) -> dict[object, di
     return {response.get("id"): response for response in responses if "id" in response}
 
 
-def close_process(process: subprocess.Popen[str]) -> None:
+READ_TIMEOUT_SEC = 10
+CATALOG_URI = "dediren://diagnostics/catalog"
+
+
+class RouterProcess(subprocess.Popen):
+    """A long-lived router whose pipes are drained by reader threads.
+
+    stdout lines arrive on a queue so a silent router fails the read with a clear
+    message instead of hanging the suite; stderr is drained into a buffer so a
+    chatty router cannot block on a full pipe and its output is not lost.
+    """
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self._lines: queue.Queue[str | None] = queue.Queue()
+        self._stderr_lines: list[str] = []
+        self._readers = [
+            threading.Thread(target=self._pump_stdout, daemon=True),
+            threading.Thread(target=self._pump_stderr, daemon=True),
+        ]
+        for reader in self._readers:
+            reader.start()
+
+    def _pump_stdout(self) -> None:
+        assert self.stdout is not None
+        try:
+            for line in self.stdout:
+                self._lines.put(line)
+        except ValueError:  # stream closed during cleanup
+            pass
+        finally:
+            self._lines.put(None)
+
+    def _pump_stderr(self) -> None:
+        assert self.stderr is not None
+        try:
+            for line in self.stderr:
+                self._stderr_lines.append(line)
+        except ValueError:  # stream closed during cleanup
+            pass
+
+    def captured_stderr(self) -> str:
+        return "".join(self._stderr_lines)
+
+    def read_line(self, timeout: float = READ_TIMEOUT_SEC) -> str:
+        try:
+            line = self._lines.get(timeout=timeout)
+        except queue.Empty:
+            raise AssertionError(
+                f"router sent no stdout line within {timeout}s; stderr: {self.captured_stderr()!r}"
+            ) from None
+        if line is None:
+            self._lines.put(None)
+            raise AssertionError(
+                f"router closed stdout before replying; stderr: {self.captured_stderr()!r}"
+            )
+        return line
+
+    def join_readers(self) -> None:
+        for reader in self._readers:
+            reader.join(timeout=READ_TIMEOUT_SEC)
+
+
+def close_process(process: RouterProcess) -> None:
     if process.stdin is not None and not process.stdin.closed:
         process.stdin.close()
     if process.poll() is None:
@@ -59,6 +124,7 @@ def close_process(process: subprocess.Popen[str]) -> None:
     except subprocess.TimeoutExpired:
         process.kill()
         process.wait(timeout=10)
+    process.join_readers()
     for stream in (process.stdout, process.stderr):
         if stream is not None and not stream.closed:
             stream.close()
@@ -373,54 +439,96 @@ class ArchitectureDedirenMcpRouterTest(unittest.TestCase):
         self.assertEqual(responses[2]["result"]["contents"][0]["mimeType"], "text/plain")
         self.assertNotIn("resultType", responses[2]["result"])
 
-    def test_resource_errors_are_bounded_and_reject_unowned_uris(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            backend = self._write_fake_backend(root)
-            requests = [
-                {"jsonrpc": "2.0", "id": i, "method": "resources/read", "params": {"uri": uri}}
-                for i, uri in enumerate(("file:///etc/passwd", "https://example.org/a",
-                                          "dediren://fixture/../secret",
-                                          "dediren://schema/unknown.json"), 1)
-            ]
-            result = run_router(requests, env={**os.environ, "DEDIREN_MCP_LAUNCHER": str(backend)})
-            absent = run_router([{"jsonrpc": "2.0", "id": 5, "method": "resources/list", "params": {}}],
-                                env={**os.environ, "DEDIREN_MCP_LAUNCHER": str(backend),
-                                     "FAKE_NO_RESOURCES": "1"})
-            malformed = run_router([{"jsonrpc": "2.0", "id": 6, "method": "resources/list", "params": {}}],
-                                   env={**os.environ, "DEDIREN_MCP_LAUNCHER": str(backend),
-                                        "FAKE_MALFORMED_RESOURCES": "1"})
-            timeout = run_router([{"jsonrpc": "2.0", "id": 7, "method": "resources/list", "params": {}}],
-                                 env={**os.environ, "DEDIREN_MCP_LAUNCHER": str(backend),
-                                      "FAKE_HANG_METHOD": "resources/list",
-                                      # Must exceed the fake backend's startup: this timeout also bounds the
-                                      # server/discover and initialize handshake, not only the hung request.
-                                      "DEDIREN_MCP_STARTUP_TIMEOUT_SEC": "1.0",
-                                      "FAKE_LIFECYCLE_LOG": str(root / "timeout.log")})
-            timeout_events = (root / "timeout.log").read_text(encoding="utf-8")
-            malformed_read = run_router(
-                [{"jsonrpc": "2.0", "id": 8, "method": "resources/read",
-                  "params": {"uri": "dediren://diagnostics/catalog"}}],
-                env={**os.environ, "DEDIREN_MCP_LAUNCHER": str(backend),
-                     "FAKE_MALFORMED_READ": "1"},
-            )
-            upstream_error = run_router(
-                [{"jsonrpc": "2.0", "id": 9, "method": "resources/read",
-                  "params": {"uri": "dediren://diagnostics/catalog"}}],
-                env={**os.environ, "DEDIREN_MCP_LAUNCHER": str(backend),
-                     "FAKE_RESOURCE_ERROR_METHOD": "resources/read"},
-            )
+    def _resource_backend(self) -> tuple[Path, Path]:
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name)
+        return root, self._write_fake_backend(root)
+
+    @staticmethod
+    def _run_resource_request(
+        backend: Path, message: dict, **fake_env: str
+    ) -> subprocess.CompletedProcess[str]:
+        env = {**os.environ, "DEDIREN_MCP_LAUNCHER": str(backend), **fake_env}
+        return run_router([{"jsonrpc": "2.0", **message}], env=env)
+
+    def _resource_error(self, backend: Path, message: dict, **fake_env: str) -> dict:
+        result = self._run_resource_request(backend, message, **fake_env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return responses_by_id(result)[message["id"]]["error"]
+
+    def test_resource_read_rejects_unowned_uris_as_invalid_params(self) -> None:
+        _, backend = self._resource_backend()
+        unowned = (
+            "file:///etc/passwd",
+            "https://example.org/a",
+            "dediren://fixture/../secret",
+            "dediren://schema/unknown.json",
+        )
+        requests = [
+            {"jsonrpc": "2.0", "id": i, "method": "resources/read", "params": {"uri": uri}}
+            for i, uri in enumerate(unowned, 1)
+        ]
+        result = run_router(requests, env={**os.environ, "DEDIREN_MCP_LAUNCHER": str(backend)})
 
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertTrue(all(responses_by_id(result)[i]["error"]["code"] == -32602
-                            for i in range(1, 5)))
-        self.assertEqual(responses_by_id(absent)[5]["error"]["code"], -32601)
-        self.assertEqual(responses_by_id(malformed)[6]["error"]["code"], -32000)
-        self.assertIn("timed out", responses_by_id(timeout)[7]["error"]["message"])
+        responses = responses_by_id(result)
+        for i, uri in enumerate(unowned, 1):
+            with self.subTest(uri=uri):
+                self.assertEqual(responses[i]["error"]["code"], -32602, responses[i])
+
+    def test_resource_list_without_upstream_support_is_method_not_found(self) -> None:
+        _, backend = self._resource_backend()
+        error = self._resource_error(
+            backend,
+            {"id": 5, "method": "resources/list", "params": {}},
+            FAKE_NO_RESOURCES="1",
+        )
+        self.assertEqual(error["code"], -32601)
+
+    def test_malformed_upstream_resource_list_is_an_upstream_failure(self) -> None:
+        _, backend = self._resource_backend()
+        error = self._resource_error(
+            backend,
+            {"id": 6, "method": "resources/list", "params": {}},
+            FAKE_MALFORMED_RESOURCES="1",
+        )
+        self.assertEqual(error["code"], -32000)
+
+    def test_hung_upstream_resource_list_times_out_and_stops_the_backend(self) -> None:
+        root, backend = self._resource_backend()
+        error = self._resource_error(
+            backend,
+            {"id": 7, "method": "resources/list", "params": {}},
+            FAKE_HANG_METHOD="resources/list",
+            # Must exceed the fake backend's startup: this timeout also bounds the
+            # server/discover and initialize handshake, not only the hung request.
+            DEDIREN_MCP_STARTUP_TIMEOUT_SEC="1.0",
+            FAKE_LIFECYCLE_LOG=str(root / "timeout.log"),
+        )
+        timeout_events = (root / "timeout.log").read_text(encoding="utf-8")
+
+        self.assertIn("timed out", error["message"])
         self.assertIn("stop ", timeout_events)
-        self.assertEqual(responses_by_id(malformed_read)[8]["error"]["code"], -32000)
-        self.assertEqual(responses_by_id(upstream_error)[9]["error"]["code"], -32001)
-        self.assertLess(len(responses_by_id(upstream_error)[9]["error"]["message"]), 2500)
+
+    def test_malformed_upstream_resource_read_is_an_upstream_failure(self) -> None:
+        _, backend = self._resource_backend()
+        error = self._resource_error(
+            backend,
+            {"id": 8, "method": "resources/read", "params": {"uri": CATALOG_URI}},
+            FAKE_MALFORMED_READ="1",
+        )
+        self.assertEqual(error["code"], -32000)
+
+    def test_upstream_resource_read_error_is_relayed_with_a_bounded_message(self) -> None:
+        _, backend = self._resource_backend()
+        error = self._resource_error(
+            backend,
+            {"id": 9, "method": "resources/read", "params": {"uri": CATALOG_URI}},
+            FAKE_RESOURCE_ERROR_METHOD="resources/read",
+        )
+        self.assertEqual(error["code"], -32001)
+        self.assertLess(len(error["message"]), 2500)
 
     def test_tool_catalog_is_live_from_installed_dediren_and_adds_workspace_root(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -677,7 +785,7 @@ class ArchitectureDedirenMcpRouterTest(unittest.TestCase):
             workspace = root / "workspace"
             workspace.mkdir()
             fake_backend = self._write_fake_backend(root)
-            process = subprocess.Popen(
+            process = RouterProcess(
                 ["bash", str(LAUNCHER)],
                 cwd=launch_cwd,
                 text=True,
@@ -698,7 +806,7 @@ class ArchitectureDedirenMcpRouterTest(unittest.TestCase):
                     + "\n"
                 )
                 process.stdin.flush()
-                self.assertIn("result", json.loads(process.stdout.readline()))
+                self.assertIn("result", json.loads(process.read_line()))
                 launch_cwd.rmdir()
                 process.stdin.write(
                     json.dumps(
@@ -715,7 +823,7 @@ class ArchitectureDedirenMcpRouterTest(unittest.TestCase):
                     + "\n"
                 )
                 process.stdin.flush()
-                response = json.loads(process.stdout.readline())
+                response = json.loads(process.read_line())
                 payload = json.loads(response["result"]["content"][0]["text"])
             finally:
                 close_process(process)
@@ -729,7 +837,7 @@ class ArchitectureDedirenMcpRouterTest(unittest.TestCase):
             launch_cwd = root / "plugin-backup"
             launch_cwd.mkdir()
             fake_backend = self._write_fake_backend(root)
-            process = subprocess.Popen(
+            process = RouterProcess(
                 ["bash", str(LAUNCHER)],
                 cwd=launch_cwd,
                 text=True,
@@ -746,14 +854,14 @@ class ArchitectureDedirenMcpRouterTest(unittest.TestCase):
                     + "\n"
                 )
                 process.stdin.flush()
-                self.assertIn("result", json.loads(process.stdout.readline()))
+                self.assertIn("result", json.loads(process.read_line()))
                 launch_cwd.rmdir()
                 process.stdin.write(
                     json.dumps({"jsonrpc": "2.0", "id": 23, "method": "tools/list", "params": {}})
                     + "\n"
                 )
                 process.stdin.flush()
-                response = json.loads(process.stdout.readline())
+                response = json.loads(process.read_line())
             finally:
                 close_process(process)
 
@@ -1016,7 +1124,7 @@ class ArchitectureDedirenMcpRouterTest(unittest.TestCase):
             root = Path(temporary)
             fake_backend = self._write_fake_backend(root)
             lifecycle_log = root / "lifecycle.log"
-            process = subprocess.Popen(
+            process = RouterProcess(
                 ["bash", str(LAUNCHER)],
                 cwd=REPO_ROOT,
                 text=True,
@@ -1037,7 +1145,7 @@ class ArchitectureDedirenMcpRouterTest(unittest.TestCase):
                     + "\n"
                 )
                 process.stdin.flush()
-                self.assertIn("result", json.loads(process.stdout.readline()))
+                self.assertIn("result", json.loads(process.read_line()))
                 # The catalog backend is reaped before the catalog response is
                 # returned, so its stop line is already written.
                 log_lines = lifecycle_log.read_text(encoding="utf-8").splitlines()
@@ -1050,7 +1158,7 @@ class ArchitectureDedirenMcpRouterTest(unittest.TestCase):
                     json.dumps({"jsonrpc": "2.0", "id": 15, "method": "ping", "params": {}}) + "\n"
                 )
                 process.stdin.flush()
-                self.assertEqual(json.loads(process.stdout.readline())["id"], 15)
+                self.assertEqual(json.loads(process.read_line())["id"], 15)
                 process.stdin.close()
                 process.wait(timeout=10)
             finally:
@@ -1069,7 +1177,7 @@ class ArchitectureDedirenMcpRouterTest(unittest.TestCase):
                 "DEDIREN_MCP_LAUNCHER": str(fake_backend),
                 "FAKE_LIFECYCLE_LOG": str(lifecycle_log),
             }
-            process = subprocess.Popen(
+            process = RouterProcess(
                 ["bash", str(LAUNCHER)],
                 cwd=REPO_ROOT,
                 text=True,
@@ -1095,7 +1203,7 @@ class ArchitectureDedirenMcpRouterTest(unittest.TestCase):
                 }
                 process.stdin.write(json.dumps(request) + "\n")
                 process.stdin.flush()
-                response = json.loads(process.stdout.readline())
+                response = json.loads(process.read_line())
                 self.assertIn("result", response)
                 process.terminate()
                 process.wait(timeout=10)
