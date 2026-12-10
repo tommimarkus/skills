@@ -11,6 +11,8 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
+from tests.surface_test_lib import isolated_git_env
+
 SCRIPTS = (
     Path(__file__).parents[1]
     / "souroldgeezer-policy/skills/planning-policy/references/scripts"
@@ -44,7 +46,8 @@ CACHED_SCRIPT = Path(
 
 def git(cwd, *args):
     return subprocess.run(
-        ["git", "-C", str(cwd), *args], check=True, text=True, capture_output=True
+        ["git", "-C", str(cwd), *args], check=True, text=True, capture_output=True,
+        env=isolated_git_env(),
     )
 
 

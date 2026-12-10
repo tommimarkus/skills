@@ -11,6 +11,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.surface_test_lib import isolated_git_env
+
 SOURCE_ROOT = Path(__file__).resolve().parents[1]
 ZERO_OID = "0" * 40
 
@@ -90,6 +92,7 @@ class PublicationCheckCliTest(unittest.TestCase):
             text=True,
             capture_output=True,
             check=True,
+            env=isolated_git_env(),
         )
 
     def cli(

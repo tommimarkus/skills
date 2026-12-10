@@ -8,6 +8,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.surface_test_lib import isolated_git_env
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = (
     REPO_ROOT
@@ -24,13 +26,14 @@ def git(cwd: Path, *args: str, check: bool = True) -> subprocess.CompletedProces
         check=check,
         text=True,
         capture_output=True,
+        env=isolated_git_env(),
     )
 
 
 class PlanningWorktreeHelperTest(unittest.TestCase):
     def setUp(self) -> None:
         self.temporary = tempfile.TemporaryDirectory()
-        self.process_env = None
+        self.process_env = isolated_git_env()
         self.root = Path(self.temporary.name) / "repo"
         git(self.root.parent, "init", "-b", "main", str(self.root))
         git(self.root, "config", "user.name", "Test User")
@@ -356,7 +359,7 @@ class PlanningWorktreeHelperTest(unittest.TestCase):
             encoding="utf-8",
         )
         shim.chmod(0o755)
-        self.process_env = {**os.environ, "PATH": f"{shim_dir}{os.pathsep}{os.environ['PATH']}"}
+        self.process_env = isolated_git_env({**os.environ, "PATH": f"{shim_dir}{os.pathsep}{os.environ['PATH']}"})
 
         refused, _ = self.cleanup("ordered", leaf, fake)
         self.assertNotEqual(0, refused.returncode)
@@ -518,6 +521,7 @@ class PlanningWorktreeHelperTest(unittest.TestCase):
             ["git", "init", "--object-format=sha256", "-b", "main", str(root)],
             text=True,
             capture_output=True,
+            env=isolated_git_env(),
         )
         if initialized.returncode:
             self.skipTest("installed Git does not support SHA-256 repositories")
@@ -541,6 +545,7 @@ class PlanningWorktreeHelperTest(unittest.TestCase):
                 ],
                 text=True,
                 capture_output=True,
+                env=isolated_git_env(),
             )
 
         integrated_result = invoke(
@@ -623,7 +628,7 @@ class PlanningWorktreeHelperTest(unittest.TestCase):
             encoding="utf-8",
         )
         shim.chmod(0o755)
-        self.process_env = {**os.environ, "PATH": f"{shim_dir}{os.pathsep}{os.environ['PATH']}"}
+        self.process_env = isolated_git_env({**os.environ, "PATH": f"{shim_dir}{os.pathsep}{os.environ['PATH']}"})
 
     def integrated_leaf(self, name: str) -> tuple[Path, dict]:
         leaf = self.add_worktree(name)

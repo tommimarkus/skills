@@ -11,7 +11,7 @@ from io import StringIO
 from pathlib import Path
 from unittest import mock
 
-from tests.surface_test_lib import REPO_ROOT, load_script_module
+from tests.surface_test_lib import REPO_ROOT, isolated_git_env, load_script_module
 
 SCRIPT = REPO_ROOT / "scripts" / "check-runtime-host-smoke.py"
 smoke = load_script_module("runtime_host_smoke", SCRIPT)
@@ -708,6 +708,7 @@ def _git(repo: Path, *args: str) -> None:
         ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args],
         check=True,
         capture_output=True,
+        env=isolated_git_env(),
     )
 
 

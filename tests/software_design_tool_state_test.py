@@ -8,12 +8,15 @@ from contextlib import redirect_stdout
 from datetime import date, datetime, timezone
 from pathlib import Path
 
+from tests.surface_test_lib import isolated_git_env
+
 
 SCRIPT = Path("souroldgeezer-design/skills/software-design/references/scripts/tool_state.py")
 
 
 def git(cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(["git", "-C", str(cwd), *args], check=True, text=True, capture_output=True)
+    return subprocess.run(["git", "-C", str(cwd), *args], check=True, text=True, capture_output=True,
+                          env=isolated_git_env())
 
 
 def run(repo: Path, *args: str) -> dict:

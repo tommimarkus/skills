@@ -7,6 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.surface_test_lib import isolated_git_env
+
 REPO = Path(__file__).resolve().parents[1]
 SCRIPT = REPO / "souroldgeezer-audit/skills/ip-hygiene/references/scripts/ip-prefilter.sh"
 # Every external command the script invokes, so a PATH without git can still run it.
@@ -20,7 +22,7 @@ def run(*args, stdin=None, env=None):
     return subprocess.run(
         ["bash", str(SCRIPT), *args],
         input=stdin, capture_output=True, text=not isinstance(stdin, bytes), cwd=REPO,
-        env=env,
+        env=isolated_git_env(env),
     )
 
 
@@ -243,6 +245,7 @@ class IpPrefilterBaseLaneTest(unittest.TestCase):
             ["git", "-c", "user.email=t@synthetic.invalid", "-c", "user.name=t",
              "-c", "commit.gpgsign=false", *args],
             cwd=self.root, capture_output=True, text=True, check=True,
+            env=isolated_git_env(),
         )
 
     def _repo_with_committed(self, rel, body):

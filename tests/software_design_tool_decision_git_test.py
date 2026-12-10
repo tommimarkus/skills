@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import shlex
 
-from tests.surface_test_lib import compact, read
+from tests.surface_test_lib import compact, isolated_git_env, read
 
 
 PROCEDURE = (
@@ -20,7 +20,7 @@ TEMPLATE = "defer-until:<date>"
 
 def git(cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        ["git", "-C", str(cwd), *args], check=True, capture_output=True, text=True
+        ["git", "-C", str(cwd), *args], check=True, capture_output=True, text=True, env=isolated_git_env()
     )
 
 
