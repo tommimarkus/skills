@@ -6,6 +6,7 @@ lane stays in `architecture_dediren_release_test.py` behind
 `DEDIREN_RUNTIME_SMOKE=1`.
 """
 
+import contextlib
 import email.message
 import errno
 import hashlib
@@ -23,7 +24,7 @@ import types
 import unittest
 from unittest import mock
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT_DIR = (
@@ -119,6 +120,16 @@ def write_fake_java(directory: Path, version_line: str) -> Path:
     return java
 
 
+class RuntimeTestCase(unittest.TestCase):
+    @contextlib.contextmanager
+    def assertRefused(self, code: int, fragment: str) -> Iterator[Any]:
+        """Expect the one `DedirenError` this case is about, by exit code and message."""
+        with self.assertRaises(runtime.DedirenError) as caught:
+            yield caught
+        self.assertEqual(caught.exception.code, code)
+        self.assertIn(fragment, str(caught.exception))
+
+
 class DataHomeResolutionTest(unittest.TestCase):
     def test_explicit_home_wins_over_every_host_variable(self) -> None:
         env = {
@@ -174,7 +185,7 @@ class DataHomeResolutionTest(unittest.TestCase):
         self.assertIsNone(runtime.data_home(env))
 
 
-class VersionFloorTest(unittest.TestCase):
+class VersionFloorTest(RuntimeTestCase):
     def test_shipped_pin_satisfies_the_shipped_floor(self) -> None:
         self.assertTrue(runtime.meets_floor(runtime.DEDIREN_VERSION_DEFAULT))
 
@@ -185,11 +196,8 @@ class VersionFloorTest(unittest.TestCase):
         self.assertIn(runtime.DEDIREN_VERSION_FLOOR, str(caught.exception))
 
     def test_non_calver_override_is_refused(self) -> None:
-        with self.assertRaises(runtime.DedirenError) as caught:
+        with self.assertRefused(runtime.EXIT_CONFIG, "must be CalVer"):
             runtime.pinned_version({"DEDIREN_VERSION": "1.2.3"})
-
-        self.assertEqual(caught.exception.code, runtime.EXIT_CONFIG)
-        self.assertIn("must be CalVer", str(caught.exception))
 
 
 class VersionProbeTest(unittest.TestCase):
@@ -263,7 +271,7 @@ class VersionProbeTest(unittest.TestCase):
             self.assertIsNone(runtime.java_major_version("java"))
 
 
-class ProvisioningTest(unittest.TestCase):
+class ProvisioningTest(RuntimeTestCase):
     def setUp(self) -> None:
         self.original_fetch = runtime.fetch
         self.temp = tempfile.TemporaryDirectory()
@@ -316,22 +324,16 @@ class ProvisioningTest(unittest.TestCase):
         self.assertIsNone(runtime.installed_launcher(self.home, version))
 
     def test_checksums_naming_no_bundle_is_refused(self) -> None:
-        with self.assertRaises(runtime.DedirenError) as caught:
+        with self.assertRefused(runtime.EXIT_UNAVAILABLE, "found 0"):
             runtime.archive_name_from_checksums(f"{'0' * 64}  README.md\n", "2026.08.2")
-
-        self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
-        self.assertIn("found 0", str(caught.exception))
 
     def test_checksums_naming_two_bundles_is_refused(self) -> None:
         body = (
             f"{'0' * 64}  dediren-agent-bundle-2026.08.2.tar.xz\n"
             f"{'1' * 64}  dediren-agent-bundle-2026.08.2.tar.gz\n"
         )
-        with self.assertRaises(runtime.DedirenError) as caught:
+        with self.assertRefused(runtime.EXIT_UNAVAILABLE, "found 2"):
             runtime.archive_name_from_checksums(body, "2026.08.2")
-
-        self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
-        self.assertIn("found 2", str(caught.exception))
 
     def test_concurrent_provisioning_installs_exactly_one_bundle(self) -> None:
         # Several sessions can start against one plugin data directory at once,
@@ -407,11 +409,8 @@ class ProvisioningTest(unittest.TestCase):
         payload, checksums = fake_release(version, members=flat)
         runtime.fetch = stub_fetch(payload, checksums)
 
-        with self.assertRaises(runtime.DedirenError) as caught:
+        with self.assertRefused(runtime.EXIT_UNAVAILABLE, "single top-level bundle directory"):
             runtime.provision(self.home, version, runtime.DEDIREN_REPO_DEFAULT)
-
-        self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
-        self.assertIn("single top-level bundle directory", str(caught.exception))
 
     def test_invalid_staged_bundle_does_not_replace_an_incomplete_existing_target(self) -> None:
         """A broken download must not destroy a recoverable incomplete bundle."""
@@ -427,11 +426,8 @@ class ProvisioningTest(unittest.TestCase):
         payload, checksums = fake_release(version, members=missing_manifest)
         runtime.fetch = stub_fetch(payload, checksums)
 
-        with self.assertRaises(runtime.DedirenError) as caught:
+        with self.assertRefused(runtime.EXIT_UNAVAILABLE, "has no manifest"):
             runtime.provision(self.home, version, runtime.DEDIREN_REPO_DEFAULT)
-
-        self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
-        self.assertIn("has no manifest", str(caught.exception))
 
         self.assertEqual(marker.read_text(encoding="utf-8"), "incomplete")
 
@@ -447,11 +443,8 @@ class ProvisioningTest(unittest.TestCase):
         payload, checksums = fake_release(version, members=composed_links)
         runtime.fetch = stub_fetch(payload, checksums)
 
-        with self.assertRaises(runtime.DedirenError) as caught:
+        with self.assertRefused(runtime.EXIT_UNAVAILABLE, "beneath a link ancestor"):
             runtime.provision(self.home, version, runtime.DEDIREN_REPO_DEFAULT)
-
-        self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
-        self.assertIn("beneath a link ancestor", str(caught.exception))
 
         self.assertEqual(marker.read_text(encoding="utf-8"), "incomplete")
 
@@ -508,11 +501,8 @@ class ProvisioningTest(unittest.TestCase):
             replace(source, destination)
 
         with mock.patch.object(runtime.os, "replace", side_effect=fail_only_the_staged_publication):
-            with self.assertRaises(runtime.DedirenError) as caught:
+            with self.assertRefused(runtime.EXIT_UNAVAILABLE, "could not publish bundle"):
                 runtime.provision(self.home, version, runtime.DEDIREN_REPO_DEFAULT)
-
-        self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
-        self.assertIn("could not publish bundle", str(caught.exception))
         self.assertEqual(marker.read_text(encoding="utf-8"), "recover me")
 
     def test_lock_timeout_is_fatal_and_never_provisions_unlocked(self) -> None:
@@ -524,11 +514,8 @@ class ProvisioningTest(unittest.TestCase):
         self.addCleanup(lambda: setattr(runtime, "LOCK_WAIT_SECONDS", original_wait))
 
         with mock.patch.object(runtime.fcntl, "flock", side_effect=OSError(errno.EAGAIN, "busy")):
-            with self.assertRaises(runtime.DedirenError) as caught:
+            with self.assertRefused(runtime.EXIT_UNAVAILABLE, "timed out waiting for the install lock"):
                 runtime.provision(self.home, version, runtime.DEDIREN_REPO_DEFAULT)
-
-            self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
-            self.assertIn("timed out waiting for the install lock", str(caught.exception))
 
         self.assertFalse(runtime.bundle_dir(self.home, version).exists())
 
@@ -538,11 +525,8 @@ class ProvisioningTest(unittest.TestCase):
         runtime.fetch = stub_fetch(payload, checksums)
 
         with mock.patch.object(runtime.fcntl, "flock", side_effect=OSError(errno.EPERM, "not permitted")):
-            with self.assertRaises(runtime.DedirenError) as caught:
+            with self.assertRefused(runtime.EXIT_UNAVAILABLE, "could not acquire the install lock"):
                 runtime.provision(self.home, version, runtime.DEDIREN_REPO_DEFAULT)
-
-            self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
-            self.assertIn("could not acquire the install lock", str(caught.exception))
 
         self.assertFalse(runtime.bundle_dir(self.home, version).exists())
 
@@ -562,10 +546,8 @@ class ProvisioningTest(unittest.TestCase):
             raise error
 
         with mock.patch.object(runtime.urllib.request, "urlopen", side_effect=urlopen):
-            with self.assertRaises(runtime.DedirenError) as caught:
+            with self.assertRefused(runtime.EXIT_UNAVAILABLE, "HTTP 404"):
                 runtime.provision(self.home, version, runtime.DEDIREN_REPO_DEFAULT)
-        self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
-        self.assertIn("HTTP 404", str(caught.exception))
         self.assertFalse(runtime.bundle_dir(self.home, version).exists())
         self.assertEqual(
             [p.name for p in runtime.releases_dir(self.home).iterdir() if p.name.startswith(".extract-")],
@@ -579,7 +561,7 @@ class ProvisioningTest(unittest.TestCase):
         self.assertTrue(launcher.is_file())
 
 
-class ExtractionSafetyTest(unittest.TestCase):
+class ExtractionSafetyTest(RuntimeTestCase):
     """A checksum proves the archive is the published one, not that it is safe.
 
     `tarfile`'s own extraction filters are not available across the range of
@@ -637,11 +619,8 @@ class ExtractionSafetyTest(unittest.TestCase):
             info.linkname = "/etc/passwd"
             archive.addfile(info)
 
-        with self.assertRaises(runtime.DedirenError) as caught:
+        with self.assertRefused(runtime.EXIT_UNAVAILABLE, "absolute path"):
             self.extract_archive(build)
-
-        self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
-        self.assertIn("absolute path", str(caught.exception))
 
     def test_device_member_is_refused(self) -> None:
         def build(archive: tarfile.TarFile) -> None:
@@ -803,11 +782,8 @@ class ExtractionSafetyTest(unittest.TestCase):
 
         archive.__iter__.side_effect = one_member_only
         with mock.patch.multiple(runtime, MAX_ARCHIVE_FILE_BYTES=5, MAX_ARCHIVE_TOTAL_BYTES=4):
-            with self.assertRaises(runtime.DedirenError) as caught:
+            with self.assertRefused(runtime.EXIT_UNAVAILABLE, "expanded size exceeds limit"):
                 list(runtime.safe_members(archive, self.destination))
-
-        self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
-        self.assertIn("expanded size exceeds limit", str(caught.exception))
 
 
 class FakeResponse:
@@ -826,7 +802,7 @@ class FakeResponse:
         return self.chunks.pop(0) if self.chunks else b""
 
 
-class FetchTest(unittest.TestCase):
+class FetchTest(RuntimeTestCase):
     """The urllib lane, driven at the process boundary with no network or sleeps."""
 
     URL = "https://example.invalid/SHA256SUMS"
@@ -863,18 +839,14 @@ class FetchTest(unittest.TestCase):
         self.patch_urlopen(lambda *_a, **_k: FakeResponse([b"ab", b"cd"]))
         # Deadline is start + 10; the first loop check is already past it.
         with mock.patch.object(runtime.time, "monotonic", side_effect=[0.0, 11.0]):
-            with self.assertRaises(runtime.DedirenError) as caught:
+            with self.assertRefused(runtime.EXIT_UNAVAILABLE, "download exceeded 10s"):
                 runtime.fetch(self.URL, 10.0)
-        self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
-        self.assertIn("download exceeded 10s", str(caught.exception))
 
     def test_download_over_the_byte_ceiling_is_unavailable(self) -> None:
         self.patch_urlopen(lambda *_a, **_k: FakeResponse([b"abcd", b"efgh"]))
         with mock.patch.object(runtime, "MAX_DOWNLOAD_BYTES", 6):
-            with self.assertRaises(runtime.DedirenError) as caught:
+            with self.assertRefused(runtime.EXIT_UNAVAILABLE, "6 byte ceiling"):
                 runtime.fetch(self.URL, 60.0)
-        self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
-        self.assertIn("6 byte ceiling", str(caught.exception))
 
     def test_download_exactly_at_the_ceiling_is_accepted(self) -> None:
         self.patch_urlopen(lambda *_a, **_k: FakeResponse([b"abcd", b"ef"]))
@@ -884,10 +856,8 @@ class FetchTest(unittest.TestCase):
     def test_server_errors_retry_then_fail_after_every_attempt(self) -> None:
         error = self.http_error(503, "busy")
         urlopen = self.patch_urlopen(error)
-        with self.assertRaises(runtime.DedirenError) as caught:
+        with self.assertRefused(runtime.EXIT_UNAVAILABLE, "download failed") as caught:
             runtime.fetch(self.URL, 60.0)
-        self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
-        self.assertIn("download failed", str(caught.exception))
         self.assertIn("503", str(caught.exception))
         self.assertEqual(urlopen.call_count, runtime.DOWNLOAD_ATTEMPTS)
         self.assertEqual(self.sleep.call_count, runtime.DOWNLOAD_ATTEMPTS - 1)
@@ -895,19 +865,15 @@ class FetchTest(unittest.TestCase):
     def test_client_error_fails_at_once_without_retry(self) -> None:
         error = self.http_error(404, "gone")
         urlopen = self.patch_urlopen(error)
-        with self.assertRaises(runtime.DedirenError) as caught:
+        with self.assertRefused(runtime.EXIT_UNAVAILABLE, "HTTP 404"):
             runtime.fetch(self.URL, 60.0)
-        self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
-        self.assertIn("HTTP 404", str(caught.exception))
         self.assertEqual(urlopen.call_count, 1)
         self.sleep.assert_not_called()
 
     def test_url_errors_retry_then_fail_after_every_attempt(self) -> None:
         urlopen = self.patch_urlopen(runtime.urllib.error.URLError("unreachable"))
-        with self.assertRaises(runtime.DedirenError) as caught:
+        with self.assertRefused(runtime.EXIT_UNAVAILABLE, "unreachable"):
             runtime.fetch(self.URL, 60.0)
-        self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
-        self.assertIn("unreachable", str(caught.exception))
         self.assertEqual(urlopen.call_count, runtime.DOWNLOAD_ATTEMPTS)
 
     def test_connection_errors_retry_then_succeed(self) -> None:
@@ -958,10 +924,8 @@ class FetchTest(unittest.TestCase):
         self.sleep.assert_not_called()
 
     def assert_tls_failure(self, urlopen: mock.MagicMock) -> None:
-        with self.assertRaises(runtime.DedirenError) as caught:
+        with self.assertRefused(runtime.EXIT_UNAVAILABLE, "TLS certificate verification failed") as caught:
             runtime.fetch(self.URL, 60.0)
-        self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
-        self.assertIn("TLS certificate verification failed", str(caught.exception))
         self.assertIn("no working curl or wget", str(caught.exception))
         self.assertEqual(urlopen.call_count, 1)
         self.assert_no_retry_sleep()
@@ -1038,7 +1002,7 @@ class JavaDiagnosticTest(unittest.TestCase):
         self.assertEqual(runtime.java_major_version(java), 8)
 
 
-class ResolutionOrderTest(unittest.TestCase):
+class ResolutionOrderTest(RuntimeTestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
@@ -1138,11 +1102,8 @@ class ResolutionOrderTest(unittest.TestCase):
             "HOME": str(self.root / "no-home"),
         }
 
-        with self.assertRaises(runtime.DedirenError) as caught:
+        with self.assertRefused(runtime.EXIT_CONFIG, "DEDIREN_HOME"):
             runtime.resolve(env)
-
-        self.assertEqual(caught.exception.code, runtime.EXIT_CONFIG)
-        self.assertIn("DEDIREN_HOME", str(caught.exception))
 
     def test_resolve_only_mode_never_provisions(self) -> None:
         env = {
