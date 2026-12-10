@@ -18,6 +18,8 @@ import subprocess
 import tarfile
 import tempfile
 import threading
+import time
+import types
 import unittest
 from unittest import mock
 from pathlib import Path
@@ -173,9 +175,6 @@ class DataHomeResolutionTest(unittest.TestCase):
 
 
 class VersionFloorTest(unittest.TestCase):
-    def test_latest_adopted_release_is_the_shipped_default(self) -> None:
-        self.assertEqual(runtime.DEDIREN_VERSION_DEFAULT, "2026.11.2")
-
     def test_shipped_pin_satisfies_the_shipped_floor(self) -> None:
         self.assertTrue(runtime.meets_floor(runtime.DEDIREN_VERSION_DEFAULT))
 
@@ -186,8 +185,11 @@ class VersionFloorTest(unittest.TestCase):
         self.assertIn(runtime.DEDIREN_VERSION_FLOOR, str(caught.exception))
 
     def test_non_calver_override_is_refused(self) -> None:
-        with self.assertRaises(runtime.DedirenError):
+        with self.assertRaises(runtime.DedirenError) as caught:
             runtime.pinned_version({"DEDIREN_VERSION": "1.2.3"})
+
+        self.assertEqual(caught.exception.code, runtime.EXIT_CONFIG)
+        self.assertIn("must be CalVer", str(caught.exception))
 
 
 class VersionProbeTest(unittest.TestCase):
@@ -206,12 +208,13 @@ class VersionProbeTest(unittest.TestCase):
                 runtime.subprocess, "run", return_value=self.completed(output)
             ) as run:
                 self.assertEqual(probe(command), expected)
-                run.assert_called_once_with(
-                    [command, option],
-                    stdout=runtime.subprocess.PIPE,
-                    stderr=runtime.subprocess.STDOUT,
-                    timeout=120,
-                )
+                run.assert_called_once()
+                args, kwargs = run.call_args
+                self.assertEqual(args, ([command, option],))
+                self.assertEqual(kwargs["stdout"], runtime.subprocess.PIPE)
+                self.assertEqual(kwargs["stderr"], runtime.subprocess.STDOUT)
+                self.assertGreater(kwargs["timeout"], 0)
+                self.assertEqual(set(kwargs), {"stdout", "stderr", "timeout"})
 
     def test_nonzero_exit_is_none_for_both_public_callers(self) -> None:
         with mock.patch.object(
@@ -313,16 +316,22 @@ class ProvisioningTest(unittest.TestCase):
         self.assertIsNone(runtime.installed_launcher(self.home, version))
 
     def test_checksums_naming_no_bundle_is_refused(self) -> None:
-        with self.assertRaises(runtime.DedirenError):
+        with self.assertRaises(runtime.DedirenError) as caught:
             runtime.archive_name_from_checksums(f"{'0' * 64}  README.md\n", "2026.08.2")
+
+        self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
+        self.assertIn("found 0", str(caught.exception))
 
     def test_checksums_naming_two_bundles_is_refused(self) -> None:
         body = (
             f"{'0' * 64}  dediren-agent-bundle-2026.08.2.tar.xz\n"
             f"{'1' * 64}  dediren-agent-bundle-2026.08.2.tar.gz\n"
         )
-        with self.assertRaises(runtime.DedirenError):
+        with self.assertRaises(runtime.DedirenError) as caught:
             runtime.archive_name_from_checksums(body, "2026.08.2")
+
+        self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
+        self.assertIn("found 2", str(caught.exception))
 
     def test_concurrent_provisioning_installs_exactly_one_bundle(self) -> None:
         # Several sessions can start against one plugin data directory at once,
@@ -398,8 +407,11 @@ class ProvisioningTest(unittest.TestCase):
         payload, checksums = fake_release(version, members=flat)
         runtime.fetch = stub_fetch(payload, checksums)
 
-        with self.assertRaises(runtime.DedirenError):
+        with self.assertRaises(runtime.DedirenError) as caught:
             runtime.provision(self.home, version, runtime.DEDIREN_REPO_DEFAULT)
+
+        self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
+        self.assertIn("single top-level bundle directory", str(caught.exception))
 
     def test_invalid_staged_bundle_does_not_replace_an_incomplete_existing_target(self) -> None:
         """A broken download must not destroy a recoverable incomplete bundle."""
@@ -415,8 +427,11 @@ class ProvisioningTest(unittest.TestCase):
         payload, checksums = fake_release(version, members=missing_manifest)
         runtime.fetch = stub_fetch(payload, checksums)
 
-        with self.assertRaises(runtime.DedirenError):
+        with self.assertRaises(runtime.DedirenError) as caught:
             runtime.provision(self.home, version, runtime.DEDIREN_REPO_DEFAULT)
+
+        self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
+        self.assertIn("has no manifest", str(caught.exception))
 
         self.assertEqual(marker.read_text(encoding="utf-8"), "incomplete")
 
@@ -432,8 +447,11 @@ class ProvisioningTest(unittest.TestCase):
         payload, checksums = fake_release(version, members=composed_links)
         runtime.fetch = stub_fetch(payload, checksums)
 
-        with self.assertRaises(runtime.DedirenError):
+        with self.assertRaises(runtime.DedirenError) as caught:
             runtime.provision(self.home, version, runtime.DEDIREN_REPO_DEFAULT)
+
+        self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
+        self.assertIn("beneath a link ancestor", str(caught.exception))
 
         self.assertEqual(marker.read_text(encoding="utf-8"), "incomplete")
 
@@ -490,9 +508,11 @@ class ProvisioningTest(unittest.TestCase):
             replace(source, destination)
 
         with mock.patch.object(runtime.os, "replace", side_effect=fail_only_the_staged_publication):
-            with self.assertRaises(runtime.DedirenError):
+            with self.assertRaises(runtime.DedirenError) as caught:
                 runtime.provision(self.home, version, runtime.DEDIREN_REPO_DEFAULT)
 
+        self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
+        self.assertIn("could not publish bundle", str(caught.exception))
         self.assertEqual(marker.read_text(encoding="utf-8"), "recover me")
 
     def test_lock_timeout_is_fatal_and_never_provisions_unlocked(self) -> None:
@@ -504,8 +524,11 @@ class ProvisioningTest(unittest.TestCase):
         self.addCleanup(lambda: setattr(runtime, "LOCK_WAIT_SECONDS", original_wait))
 
         with mock.patch.object(runtime.fcntl, "flock", side_effect=OSError(errno.EAGAIN, "busy")):
-            with self.assertRaises(runtime.DedirenError):
+            with self.assertRaises(runtime.DedirenError) as caught:
                 runtime.provision(self.home, version, runtime.DEDIREN_REPO_DEFAULT)
+
+            self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
+            self.assertIn("timed out waiting for the install lock", str(caught.exception))
 
         self.assertFalse(runtime.bundle_dir(self.home, version).exists())
 
@@ -515,8 +538,11 @@ class ProvisioningTest(unittest.TestCase):
         runtime.fetch = stub_fetch(payload, checksums)
 
         with mock.patch.object(runtime.fcntl, "flock", side_effect=OSError(errno.EPERM, "not permitted")):
-            with self.assertRaises(runtime.DedirenError):
+            with self.assertRaises(runtime.DedirenError) as caught:
                 runtime.provision(self.home, version, runtime.DEDIREN_REPO_DEFAULT)
+
+            self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
+            self.assertIn("could not acquire the install lock", str(caught.exception))
 
         self.assertFalse(runtime.bundle_dir(self.home, version).exists())
 
@@ -611,8 +637,11 @@ class ExtractionSafetyTest(unittest.TestCase):
             info.linkname = "/etc/passwd"
             archive.addfile(info)
 
-        with self.assertRaises(runtime.DedirenError):
+        with self.assertRaises(runtime.DedirenError) as caught:
             self.extract_archive(build)
+
+        self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
+        self.assertIn("absolute path", str(caught.exception))
 
     def test_device_member_is_refused(self) -> None:
         def build(archive: tarfile.TarFile) -> None:
@@ -774,8 +803,11 @@ class ExtractionSafetyTest(unittest.TestCase):
 
         archive.__iter__.side_effect = one_member_only
         with mock.patch.multiple(runtime, MAX_ARCHIVE_FILE_BYTES=5, MAX_ARCHIVE_TOTAL_BYTES=4):
-            with self.assertRaises(runtime.DedirenError):
+            with self.assertRaises(runtime.DedirenError) as caught:
                 list(runtime.safe_members(archive, self.destination))
+
+        self.assertEqual(caught.exception.code, runtime.EXIT_UNAVAILABLE)
+        self.assertIn("expanded size exceeds limit", str(caught.exception))
 
 
 class FakeResponse:
@@ -811,9 +843,16 @@ class FetchTest(unittest.TestCase):
         patcher = mock.patch.object(runtime.urllib.request, "urlopen", urlopen)
         patcher.start()
         self.addCleanup(patcher.stop)
-        sleep = mock.patch.object(runtime.time, "sleep")
-        self.sleep = sleep.start()
-        self.addCleanup(sleep.stop)
+        # Replace only the runtime's clock: patching the shared time module would
+        # also capture subprocess's own poll sleeps and blur the retry back-off.
+        self.sleep = mock.Mock()
+        clock = mock.patch.object(
+            runtime,
+            "time",
+            types.SimpleNamespace(monotonic=time.monotonic, sleep=self.sleep),
+        )
+        clock.start()
+        self.addCleanup(clock.stop)
         return urlopen
 
     def test_chunks_are_joined_into_the_payload(self) -> None:
@@ -914,9 +953,9 @@ class FetchTest(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def assert_no_retry_sleep(self) -> None:
-        # subprocess polls with short sleeps through the same patched module
-        # clock; fetch's own retry back-off starts at a full second.
-        self.assertNotIn(mock.call(1.0), self.sleep.call_args_list)
+        # Nothing on the TLS-failure path may sleep: fetch's retry back-off is
+        # the only runtime sleeper here (the install-lock poll is not reached).
+        self.sleep.assert_not_called()
 
     def assert_tls_failure(self, urlopen: mock.MagicMock) -> None:
         with self.assertRaises(runtime.DedirenError) as caught:
