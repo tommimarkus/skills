@@ -138,6 +138,17 @@ Run twice (swap `run1` for `run2` on the second run). Diff the JUnit XML outputs
 
 ---
 
+### Static environment inventory
+
+Patterns for the shared [static environment inventory](../../procedures/determinism-verification.md). It is static, so it also applies to E2E files:
+
+- Sleeps and polling: `setTimeout\(` inside `new Promise`, `sleep\(`, `waitFor\(`, `vi\.waitFor`, `setInterval\(`, `waitForTimeout\(`, `cy\.wait\(\s*\d`, `browser\.pause\(`.
+- Host tools: `child_process`, `execSync\(`, `spawnSync\(`, `execa\(`, `which\(`.
+- Skips: `\.skipIf\(`, `\.runIf\(`, `(it|test|describe)\.skip\(\s*[^)]`, `t\.skip\(`.
+- Ambient settings: `toLocale(Date|Time)?String\(\s*\)`, `Intl\.\w+\(\s*\)`, `localeCompare\(`, `getTimezoneOffset`, `process\.env\.(TZ|LANG|LC_)`, `path\.(sep|join)`, `os\.EOL`; Playwright config without `locale` / `timezoneId`.
+
+---
+
 ## Mutation testing
 
 Stryker Mutator JS is the Node.js / TypeScript mutation tool. Load

@@ -46,7 +46,7 @@ immutable.
 
 ### `python.E-HC-F3` — waiting by sleeps
 
-Applies to: e2e
+Applies to: e2e — specializes core `E-HC-F3`.
 
 Detection: `time.sleep`, fixed `wait_for_timeout`, Selenium implicit sleeps,
 or retry loops that wait for elapsed time rather than observable state.
@@ -97,6 +97,19 @@ Applies to: e2e
 
 Detection: screenshot, trace, console, network, or DOM capture occurs only on
 failure and is not used as assertion substrate.
+
+## Core-code idioms (e2e)
+
+- `E-HC-F12` browser locale or timezone left to the machine: Playwright
+  `browser.new_context()` (or a pytest-playwright `browser_context_args` fixture)
+  without `locale=` and `timezone_id=` while the test asserts formatted dates,
+  numbers, currency, or relative time. Pinned forms: those two context arguments;
+  for Selenium, Chrome `--lang=...` / `intl.accept_languages` and
+  `driver.execute_cdp_cmd("Emulation.setTimezoneOverride", ...)`. Carve-out: the
+  test asserts only locale-independent values or exercises the locale switch itself.
+- `E-HC-F3` script-evaluated polling: `page.evaluate` / `execute_script` inside a
+  Python `while` loop that reads DOM state; use a web-first assertion or an
+  explicit wait instead.
 
 ## Carve-Outs
 

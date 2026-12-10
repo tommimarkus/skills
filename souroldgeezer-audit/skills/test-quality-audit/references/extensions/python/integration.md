@@ -162,6 +162,27 @@ that names the revision/class/file, seeds representative prior-schema data, and
 asserts post-migration state. Empty-database migration smoke tests do not
 count as upgrade-path coverage.
 
+## Core-code idioms (integration)
+
+- `I-HC-A5` / `I-LC-7` waiting: `time.sleep(...)` or a hand-rolled deadline loop
+  around state the SUT reports through a handle or notification (`proc.wait(timeout=)`,
+  `thread.join()`, `queue.get(timeout=)`, `Event.wait`, `await task`); polling with
+  `proc.poll()` in a loop is `I-LC-7`. Bounded polling is valid for out-of-process
+  state with no notification (container or service readiness, an external queue
+  draining) when it has a deadline and fails with the last observed state.
+- `I-HC-A12` machine-dependent: the unit-lane `HC-12` idioms, plus database or
+  service session timezone, collation, and `datetime.now()` / naive datetimes
+  compared with server-produced values.
+- `I-HC-A13` assertions that may never run: assertions in a `for` over `response.json()`
+  items that can be empty, in a background-task or webhook callback never proved
+  invoked, or after the raising call inside `pytest.raises`.
+- `I-HC-A14` host tool: `subprocess.run([...])` of `docker`, `psql`, `pg_dump`,
+  `jq`, and similar; `@pytest.mark.skipif(shutil.which("tool") is None, ...)`,
+  `@unittest.skipUnless(shutil.which(...), ...)`, and `pytest.importorskip(...)`
+  that turn a missing tool into a silent skip. Carve-out: a lane that provisions
+  the tool at a declared version and treats skips as failures. Record unknown
+  when no lane evidence is available.
+
 ## Carve-Outs
 
 - Do not flag FastAPI/Django/Flask test clients as E2E unless a browser is

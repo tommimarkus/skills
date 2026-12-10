@@ -88,6 +88,15 @@ under 60 seconds, or when the user opts in. Compare failing test node IDs
 between runs. If the project uses another runner, preserve its equivalent
 non-E2E command and compare its test identities instead of introducing pytest.
 
+### Static environment inventory
+
+Patterns for the shared [static environment inventory](../../procedures/determinism-verification.md):
+
+- Sleeps and polling: `time.sleep(`, `asyncio.sleep(` in tests, `while .*(monotonic|time\.time)\(`, `tenacity`, `wait_for_`.
+- Host tools: `shutil.which(`, `subprocess\.(run|check_output|Popen)\(\[`, `os\.system\(`.
+- Skips: `skipif`, `skipUnless`, `importorskip`, `pytest\.skip\(`.
+- Ambient settings: `locale\.`, `strftime`, `localtime`, `astimezone\(\)`, `fromtimestamp\(`, `os\.(sep|linesep)`, `getpreferredencoding`, `open\(` without `encoding=`, `environ\[?.*(TZ|LANG|LC_)`.
+
 ## Mutation tool
 
 Consumed by the deep-mode mutation section only. Use the project's configured

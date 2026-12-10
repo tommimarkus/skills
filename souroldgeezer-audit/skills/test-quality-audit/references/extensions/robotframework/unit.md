@@ -56,6 +56,27 @@ If `Cart Should Have Discount` calls `Apply Discount` again or reads only the sa
 
 ---
 
+## Core-code idioms (unit)
+
+Cite the core code; do not add a `robotframework.*` code.
+
+- `HC-12` machine-dependent result: `Get Current Date` / `Get Time` / `Convert Date`
+  asserted against fixed text with no pinned `time_zone` or `result_format`, and
+  expected values typed with `/` or `\` instead of `${/}` when the keyword is not
+  platform-specific.
+- `HC-13` assertions that may never run: `FOR` over a list that can be empty with
+  no earlier `Should Not Be Empty`, and an assertion only inside an `IF` branch
+  that the test data may not take (overlaps `robotframework.LC-1`).
+- `HC-14` waiting instead of completing: `Sleep`, or `Wait Until Keyword Succeeds`
+  around an in-process keyword that already returns when done.
+- `HC-15` host tool in a unit test: `Run Process` / `Start Process` of `jq`, `git`,
+  `sed`, and similar to compute an expected value. `robotframework.HC-U2` already
+  routes live `Process` use out of the unit lane.
+- `LC-13` catch-all error assertion: `Run Keyword And Expect Error    GLOB:*` or
+  `REGEXP:.*` with no specific message. Carve-out: the contract names no stable message.
+
+---
+
 ## Framework-specific positive signals (unit-only)
 
 ### `robotframework.POS-U1` - Fake library injected through import arguments or variables

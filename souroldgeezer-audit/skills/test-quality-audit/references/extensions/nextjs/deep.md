@@ -82,6 +82,15 @@ Cross-reference against `../nodejs/integration.md` auth scenario columns. Next.j
 
 ---
 
+### Static environment inventory (Next.js additions)
+
+Extends [`../nodejs/deep.md § Static environment inventory`](../nodejs/deep.md#static-environment-inventory). Also grep:
+
+- `playwright.config.*` `webServer` blocks with no `env` carrying `TZ` / `LANG`, and `use` blocks with no `locale` / `timezoneId`.
+- Server Component, Route Handler, and Server Action tests that format dates or numbers: `toLocale(Date|Time)?String\(\s*\)`, `Intl\.\w+\(\s*\)`.
+
+---
+
 ## Mutation tool
 
 Inherits from [`../nodejs/deep.md § Mutation testing`](../nodejs/deep.md#mutation-testing). Stryker Mutator JS is the tool for the whole JS/TS stack, including Next.js. Next.js-specific known-limitation caveats (App Router SWC pipeline, React Server Components) are already documented in [`mutation-nodejs.md § 5. Known SUT limitations § Next.js App Router source files`](../../procedures/mutation-nodejs.md#5-known-sut-limitations).

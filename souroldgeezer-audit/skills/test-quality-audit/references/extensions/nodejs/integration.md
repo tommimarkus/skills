@@ -201,6 +201,28 @@ test('GET /admin/users returns ok', async () => {
 
 ---
 
+## Core-code idioms (integration)
+
+- `I-HC-A5` / `I-LC-7` waiting: a fixed `setTimeout` sleep after enqueueing work,
+  or `waitFor` / `vi.waitFor` / a `setInterval` poll, where the SUT offers a
+  completion handle or notification (a returned promise, `events.once`,
+  `server.close(cb)`, BullMQ `job.waitUntilFinished(queueEvents)`). Bounded
+  polling is valid for out-of-process state with no notification; Testcontainers
+  `Wait.forLogMessage(...)`, `Wait.forHealthCheck()`, and `Wait.forListeningPorts()`
+  are the readiness-wait form.
+- `I-HC-A12` machine-dependent: the unit `HC-12` idioms, plus database session
+  timezone and collation, and container `TZ` / `LANG` left to the image default.
+- `I-HC-A13` assertions that may never run: `expect(...)` in a webhook, stream
+  `on('data')`, or `.then` callback with no `expect.assertions(n)`; a loop over
+  `res.body` items that can be empty.
+- `I-HC-A14` host tool: `execSync('docker ...')`, `execSync('psql ...')`, `which`
+  lookups, and `it.skipIf(...)`, `describe.skipIf(...)`, `describe.runIf(...)`,
+  `test.skip(cond)`, or an early `return` that turns a missing tool into a silent
+  skip. Carve-out: a lane that provisions the tool at a declared version and fails
+  on skips. Record unknown when no lane evidence is available.
+
+---
+
 ## Auth matrix enumeration
 
 Consumed by [SKILL.md § Auth matrix enumeration](../../../SKILL.md) — step 2.6 of the deep-mode workflow. Integration-only: auth enforcement matrices target HTTP seams, which live under the integration rubric.

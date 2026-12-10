@@ -67,6 +67,17 @@ Compare the two xUnit files by test case name and outcome. Only pass/fail diverg
 
 ---
 
+### Static environment inventory
+
+Patterns for the shared [static environment inventory](../../procedures/determinism-verification.md); it is static, so it also applies to E2E suites:
+
+- Sleeps and polling: `^\s+Sleep\s`, `Wait Until Keyword Succeeds`, `Set Browser Timeout`.
+- Host tools: `Run Process`, `Start Process`, `Evaluate\s+.*shutil\.which`.
+- Skips: `Skip If`, `^\s+Skip(\s|$)`, `Pass Execution If`.
+- Ambient settings: `Get Current Date`, `Get Time`, `Convert Date`, `Get Environment Variable.*(TZ|LANG|LC_)`, `New Context` without `timezoneId`, `Open Browser` without a language option.
+
+---
+
 ## Mutation tool
 
 Robot Framework tests usually exercise a product through keywords and libraries; mutation testing belongs to the SUT language, not to Robot test data. When another SUT extension is loaded, use that extension's mutation tool. The Robot extension declares no Robot-level mutation run.

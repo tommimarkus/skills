@@ -109,6 +109,28 @@ ${response}=    GET    ${BASE_URL}/orders/123    expected_status=200
 
 ---
 
+## Core-code idioms (integration)
+
+- `I-HC-A5` / `I-LC-7` waiting: `Sleep` after starting work the library can join
+  (`Wait For Process    ${handle}    timeout=...` for the Process library), or
+  `Wait Until Keyword Succeeds` around such a keyword. Bounded
+  `Wait Until Keyword Succeeds    <n>x    <interval>    <readiness keyword>` is valid
+  for out-of-process readiness with no notification (service, container, queue).
+- `I-HC-A12` machine-dependent: `Get Current Date` / `Get Time` or `Convert Date`
+  asserted against fixed text with no `time_zone` / `result_format` pinned, path
+  separators typed into expected values instead of `${/}`, and
+  `Get Environment Variable` reads of `TZ`, `LANG`, or `LC_*`.
+- `I-HC-A13` assertions that may never run: `FOR` over a response list that can be
+  empty with no prior `Should Not Be Empty`, and an assertion only inside an `IF`
+  branch the data may not take.
+- `I-HC-A14` host tool: `Run Process` / `Start Process` of `docker`, `psql`, `jq`,
+  and similar, and `Skip If` / `Skip` / `Pass Execution If` keyed on tool presence
+  (`Evaluate    shutil.which('tool')    modules=shutil`) so a missing tool is a
+  silent skip. Carve-out: a lane that provisions the tool at a declared version and
+  fails on skips. Record unknown when no lane evidence is available.
+
+---
+
 ## Auth matrix enumeration
 
 Consumed by [SKILL.md § Auth matrix enumeration](../../../SKILL.md) in deep mode when Robot integration tests exercise an authenticated API or CLI boundary.

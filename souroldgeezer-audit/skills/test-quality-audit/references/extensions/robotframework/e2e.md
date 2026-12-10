@@ -68,7 +68,7 @@ Element Should Be Visible    css=.toast-success
 
 ### `robotframework.E-LC-F1` - `Sleep` used as synchronization
 
-**Applies to:** `e2e` - sub-lane F.
+**Applies to:** `e2e` - sub-lane F. Refines core `E-HC-F3`.
 
 **Detection:** `Sleep    <duration>` in a Browser / SeleniumLibrary / AppiumLibrary test body, especially between action and assertion keywords.
 
@@ -87,6 +87,22 @@ Element Should Be Visible    css=.toast-success
 **Why low-confidence:** page-object keywords are good when they hide mechanics, but the audit still needs evidence that the keyword waits for a stable state.
 
 **Rewrite (intent):** make page keywords return at a stable waypoint or pair every action keyword with a visible-state assertion in the calling test.
+
+---
+
+## Core-code idioms (e2e)
+
+- `E-HC-F12` browser locale or timezone left to the machine: Browser Library
+  `New Context` without `locale=` and `timezoneId=`, or SeleniumLibrary
+  `Open Browser` without a language option, while the test asserts formatted dates,
+  numbers, currency, or relative time. Pinned forms: `New Context    locale=en-US
+  timezoneId=UTC`; for Selenium, `Open Browser ... options=add_argument("--lang=en-US")`
+  (language only; low confidence for timezone). Carve-out: the test asserts only
+  locale-independent values or exercises the locale switch itself.
+- `E-HC-F3` script-evaluated polling: `Wait Until Keyword Succeeds` wrapping
+  `Evaluate JavaScript` / `Execute Javascript` that reads DOM state; use Browser
+  `Wait For Elements State` or a SeleniumLibrary `Wait Until ...` keyword.
+  `Set Browser Timeout` bounds a wait and is not itself a sleep.
 
 ---
 

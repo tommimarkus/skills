@@ -62,6 +62,20 @@ The `toBeEnabled()` assertion is a hydration gate — Playwright retries until t
 
 ---
 
+## Core-code idioms (e2e)
+
+Layer on [`../nodejs/e2e.md § Core-code idioms`](../nodejs/e2e.md); cite the core code.
+
+- `E-HC-F12` server-rendered locale or timezone: the `next dev` / `next start`
+  process formats Server Component output with its own `TZ` and `LANG`, which the
+  browser context's `locale` / `timezoneId` do not change, so a pinned context over
+  an unpinned server leaves dates and numbers machine-dependent and can cause a
+  hydration mismatch. Pin both: the context options and `webServer.env`
+  (`{ TZ: 'UTC' }`). Locale-detecting proxy / middleware reads `Accept-Language`,
+  which the context's `locale` sets, so a missing `locale` also changes redirects.
+
+---
+
 ## Framework-specific E2E positive signals (`nextjs.E-POS-*`)
 
 ### `nextjs.E-POS-F1` — Server Action E2E asserts on post-revalidation UI

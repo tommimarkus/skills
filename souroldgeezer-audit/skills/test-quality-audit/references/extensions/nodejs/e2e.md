@@ -54,6 +54,21 @@ Node-ecosystem refinements:
 
 ---
 
+## Core-code idioms (e2e)
+
+- `E-HC-F12` browser locale or timezone left to the machine: Playwright
+  `browser.newContext()` or a `playwright.config` `use` block without `locale` and
+  `timezoneId` while the test asserts formatted dates, numbers, currency, or
+  relative time. Pinned form: `use: { locale: 'en-US', timezoneId: 'UTC' }` or the
+  same options on `newContext`. Cypress and WebdriverIO have no first-class
+  timezone option (`--lang=` browser launch args set the language; `cy.clock()`
+  pins time only), so treat their missing pin as low confidence.
+- `E-HC-F3` script-evaluated polling: `page.evaluate` or `cy.window()` inside a
+  hand-rolled retry loop. Valid forms: web-first `expect(locator)` assertions,
+  `expect.poll(...)` / `expect(...).toPass()` for non-DOM state with a deadline.
+
+---
+
 ## Framework-specific E2E positive signals (`nodejs.E-POS-*`)
 
 ### `nodejs.E-POS-F1` — Accessible-name locators (`getByRole`, `getByLabel`, `getByText`, `getByPlaceholder`, `getByAltText`, `getByTitle`)

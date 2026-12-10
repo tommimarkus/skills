@@ -159,7 +159,7 @@ These apply under **all three** rubrics — each is a defect a browser-driven sp
 
 ### `nodejs.HC-3` — Floating promise in a test body
 
-**Applies to:** `unit, integration, e2e`
+**Applies to:** `unit, integration, e2e` — refines core `HC-13`.
 
 **Detection:** a call returning `Promise<T>` at the top level of a test body without `await`, `return`, or a `.then` / `.catch` chain. Heuristics: any method called `*Async`, any method whose resolved type is `Promise<T>`, any `fetch(...)`, any `supertest(...).get(...).send(...)` without a trailing `.expect(...)`. Also flag when the `async` test function body contains such a call on its own statement line and the test subsequently asserts without awaiting.
 
@@ -197,7 +197,7 @@ test('creates an order', async () => {
 
 ### `nodejs.HC-7` — `.resolves.*` / `.rejects.*` without `await`
 
-**Applies to:** `unit, integration, e2e`
+**Applies to:** `unit, integration, e2e` — refines core `HC-13`.
 
 **Detection:** `expect\((?P<promise>[^)]+)\)\.(resolves|rejects)\.` without a preceding `await` or `return` on the `expect(...)` call.
 
@@ -216,7 +216,7 @@ test('resolves to user', () => {
 
 ### `nodejs.HC-8` — Detached promise, timer, worker, or subtest with no observable completion or failure outcome
 
-**Applies to:** `unit, integration, e2e`.
+**Applies to:** `unit, integration, e2e` — refines core `HC-13`.
 
 **Detection:** a test starts asynchronous work (`void promise`, an unawaited `.then(...)`, `setTimeout` / `setInterval`, `new Worker(...)`, or `t.test(...)`) but does not await, return, join, clear, terminate, or otherwise observe its completion, failure, cancellation, or resulting public state. The API name alone is not evidence: inspect the test's asserted outcome and its teardown.
 

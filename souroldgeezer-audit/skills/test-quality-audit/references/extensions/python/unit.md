@@ -35,7 +35,7 @@ under test.
 
 ### `python.HC-6` — async test not awaiting the behavior
 
-Applies to: unit
+Applies to: unit — specializes core `HC-13`.
 
 Detection: async SUT returns coroutine/task but the test asserts on the
 coroutine object, uses `asyncio.create_task` without awaiting completion, or
@@ -46,7 +46,7 @@ async test runner and assert the awaited result.
 
 ### `python.HC-7` — spawned async work finishes without join, cancellation, or observed outcome
 
-Applies to: unit
+Applies to: unit — specializes core `HC-13`.
 
 Detection: the test starts background work with `asyncio.create_task`,
 `asyncio.ensure_future`, `loop.create_task`, or an equivalent task API, then
@@ -109,6 +109,37 @@ must be observable behavior rather than task creation or a sleep duration.
 Rewrite: keep the completion/cancellation assertion at the public behavior
 boundary and retain the project's existing fake-clock, fixture, and cleanup
 conventions.
+
+## Core-code idioms (unit)
+
+Python detection for core environment and synchronization codes; the core
+definitions own the rubric. Cite the core code, not a new `python.*` code.
+
+- `HC-12` machine-dependent result: `locale.format_string`, `locale.strcoll`,
+  `locale.strxfrm`, `time.strftime`, `time.localtime`, `datetime.fromtimestamp(ts)`
+  or `.astimezone()` without a `tz`, `open(...)` without `encoding=` on non-ASCII
+  data, and expected values built from `os.sep`, `os.linesep`, or `os.path.join`
+  when the SUT's contract is not platform-specific. Pinned forms: a fixture that
+  calls `locale.setlocale` and restores it, `monkeypatch.setenv("TZ", ...)` plus
+  `time.tzset()`, explicit `tzinfo=timezone.utc`, `encoding="utf-8"`.
+- `HC-13` assertions that may never run: statements after the raising call inside
+  a `with pytest.raises(...)` / `assertRaises` block; assertions in a `for` over
+  a result that may be empty with no length or non-empty check; assertions in a
+  callback or `side_effect` that nothing proves was invoked. Async forms stay
+  `python.HC-6` / `python.HC-7`.
+- `HC-14` waiting instead of completing: `time.sleep(...)` or a hand-rolled
+  `while time.monotonic() < deadline` loop around in-process work, and
+  `time.sleep` inside a fake to widen a race window. Good forms: `thread.join()`,
+  `threading.Event.wait(timeout)` on a completion signal, `threading.Barrier` or
+  `asyncio.Event` to force the interleaving, `await task`, an injected fake clock.
+  Low confidence when the sleep is a dependency's simulated latency and the
+  timeout contract has no injectable clock.
+- `HC-15` host tool in a unit test: `subprocess.run([...])`, `subprocess.check_output`,
+  or `os.system` of `jq`, `git`, `sed`, `diff`, and similar to compute an expected
+  value or do work the SUT does in process.
+- `LC-13` catch-all error assertion: `pytest.raises(Exception)`,
+  `pytest.raises(BaseException)`, or `assertRaises(Exception)` with no `match=` or
+  inspected `excinfo.value`. Carve-out: the contract itself names that base class.
 
 ## Carve-Outs
 

@@ -169,3 +169,38 @@ When no richer contract is visible, fall back to generic sentinel signals:
 **Why positive:** MSW intercepts at the HTTP-request level — requests leave the SUT code path fully intact and are caught at the network boundary. No `jest.mock('axios')` / `jest.mock('node-fetch')` required. The contract the test declares is the real-world contract (status, body, headers) rather than a module's internal API.
 
 ---
+
+---
+
+## Core-code idioms (unit + integration)
+
+Node detection for core environment and synchronization codes; cite the core
+code, not a new `nodejs.*` code. `nodejs.HC-4` stays a `HC-11` refinement: a
+real-clock read is not by itself a machine-dependent result or a wait.
+
+- `HC-12` machine-dependent result: `Intl.DateTimeFormat()`, `Intl.NumberFormat()`,
+  `toLocaleString()`, `toLocaleDateString()`, or `localeCompare()` with no locale
+  argument; local-time getters (`getHours()`, `getDate()`) or `new Date(y, m, d)`
+  asserted against fixed values with `TZ` unset; expected values built from
+  `path.join`, `path.sep`, or `os.EOL` when the contract is not platform-specific.
+  Pinned forms: explicit `'en-US'` and `timeZone: 'UTC'` options, `Date.UTC(...)`,
+  and `TZ` set in a `globalSetup` or the test script (it must be set before the
+  process reads dates).
+- `HC-13` assertions that may never run: `expect(...)` inside `.then(...)`, a
+  callback, or a `catch` block with no `expect.assertions(n)` / `expect.hasAssertions()`
+  (or `t.plan(n)` under `node:test`); `async` callbacks passed to `forEach`; a loop
+  over a possibly empty collection; statements after the throwing call inside
+  `expect(() => ...).toThrow(...)`. Unawaited forms stay `nodejs.HC-3` / `HC-7` / `HC-8`.
+- `HC-14` waiting instead of completing: `await new Promise(r => setTimeout(r, n))`,
+  `await sleep(n)`, or `waitFor` / `vi.waitFor` around in-process work, and
+  `setTimeout` inside a mock to widen a race. Good forms: await the promise,
+  `events.once(emitter, 'name')`, `advanceTimersByTimeAsync` under fake timers,
+  a deferred promise resolved by the test to force the interleaving.
+  `nodejs.LC-U2` covers the component-test variant.
+- `HC-15` host tool in a unit test: `execSync`, `spawnSync`, `exec`, or `execa` of
+  `jq`, `git`, `sed`, and similar to compute an expected value or do work the SUT
+  does in process.
+- `LC-13` catch-all error assertion: `toThrow()` / `toThrowError()` with no
+  argument, `.rejects.toThrow()` with no argument, `.rejects.toBeTruthy()`,
+  `assert.throws(fn)` or `assert.rejects(p)` with no validation argument. Pass an
+  error class, message, pattern, or property object.

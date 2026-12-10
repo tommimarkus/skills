@@ -100,6 +100,20 @@ test('updates the user', async () => {
 
 ---
 
+## Core-code idioms (integration)
+
+Layer on [`../nodejs/integration.md § Core-code idioms`](../nodejs/integration.md); cite the core code.
+
+- `I-HC-A5` / `I-LC-7` waiting after a Server Action or Route Handler call: a
+  `setTimeout` sleep or `waitFor` where the handler's returned promise already
+  completes the work. Await the action or `handler(new Request(...))` result, then
+  assert the `revalidatePath` / `revalidateTag` effect or the database state.
+- `I-HC-A12` machine-dependent: a Server Component or Route Handler test that
+  renders `toLocaleString()` / `Intl.*` output (server-side formatting) with no
+  locale argument and `TZ` unset.
+
+---
+
 ## Auth matrix enumeration (Next.js layer)
 
 **Extends [`../nodejs/integration.md § Auth matrix enumeration`](../nodejs/integration.md#auth-matrix-enumeration).** The `../nodejs/integration.md` procedure already enumerates protected endpoints via Passport / Auth.js v5 `auth()` / legacy NextAuth / NestJS guards. This section layers Next.js-specific endpoint sources and auth-scenario detection on top.
