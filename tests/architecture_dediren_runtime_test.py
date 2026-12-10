@@ -107,6 +107,16 @@ def add_archive_link(
     archive.addfile(info)
 
 
+def write_fake_java(directory: Path, version_line: str) -> Path:
+    """A stand-in `java` whose version probe prints `version_line`, independent of the host."""
+    java = directory / "java"
+    java.write_text(
+        "#!/usr/bin/env bash\n" f"printf '{version_line}\\n' >&2\n", encoding="utf-8"
+    )
+    java.chmod(0o755)
+    return java
+
+
 class DataHomeResolutionTest(unittest.TestCase):
     def test_explicit_home_wins_over_every_host_variable(self) -> None:
         env = {
@@ -960,12 +970,7 @@ class JavaDiagnosticTest(unittest.TestCase):
         self.addCleanup(lambda: setattr(runtime, "_java_verified", False))
 
     def fake_java(self, version_line: str) -> str:
-        java = Path(self.temp.name) / "java"
-        java.write_text(
-            "#!/usr/bin/env bash\n" f"printf '{version_line}\\n' >&2\n", encoding="utf-8"
-        )
-        java.chmod(0o755)
-        return str(java)
+        return str(write_fake_java(Path(self.temp.name), version_line))
 
     def test_too_old_runtime_names_the_detected_major_version(self) -> None:
         java = self.fake_java('openjdk version "17.0.9" 2023-10-17')
@@ -1129,12 +1134,7 @@ class LauncherContractTest(unittest.TestCase):
             probe.write_text('#!/bin/sh\nprintf "probe-args:%s\\n" "$*"\n', encoding="utf-8")
             probe.chmod(0o755)
             # The runtime's Java 21 probe must not depend on the host's Java.
-            java = root / "java"
-            java.write_text(
-                "#!/usr/bin/env bash\nprintf 'openjdk version \"21.0.2\" 2024-01-16\\n' >&2\n",
-                encoding="utf-8",
-            )
-            java.chmod(0o755)
+            java = write_fake_java(root, 'openjdk version "21.0.2" 2024-01-16')
             env = {
                 **os.environ,
                 "DEDIREN_COMMAND": str(probe),
