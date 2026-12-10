@@ -71,6 +71,17 @@ class TddPolicyContractTest(unittest.TestCase):
             with self.subTest(choice=choice):
                 self.assertIn(f"tdd-policy-behavior-{choice}", cases)
 
+    def test_behavior_corpus_covers_synchronization_and_host_environment(self) -> None:
+        cases = eval_ids(f"{EVALS}/behavior-cases.jsonl")
+        for choice in (
+            "deterministic-completion",
+            "race-interleaving",
+            "host-tool-dependency",
+            "skipped-test-is-not-red",
+        ):
+            with self.subTest(choice=choice):
+                self.assertIn(f"tdd-policy-behavior-{choice}", cases)
+
     def test_kept_characterization_carries_the_label_the_audit_exempts(self) -> None:
         workflow = " ".join(
             (TDD_ROOT / "references/core-workflow.md").read_text(encoding="utf-8").split()
