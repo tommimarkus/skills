@@ -24,6 +24,17 @@ budget breach, static repetition with incomplete attribution, safe
 amortization, cheap isolated repetition with distinct assertions, and
 success-only cleanup.
 
+Environment and synchronization cases cover machine-dependent results,
+assertions that may never run, waiting instead of completing, race-widening
+sleeps, host tools, catch-all error assertions, polling despite a completion
+signal, browser locale, and tests skipped in every lane. Each such code has a
+case that expects it and a counterpart that must not raise it, such as a
+bounded readiness poll on a container with no notification or a declared tool
+in a lane that installs it and fails when it is missing.
+
+Every row is an original synthetic example written for this corpus; none
+reproduces third-party code or text.
+
 Add minimal original examples with expected routing, smells, positives,
 boundary evidence, coverage strength, verdict, severity, and action;
 optionally risk tier and worklist priority.

@@ -70,7 +70,7 @@ rationale per rule:
   so a requested setting is asserted to have taken effect.
 - Synchronization and concurrency: Martin Fowler's
   [Eradicating Non-Determinism in Tests](https://martinfowler.com/articles/nonDeterminism.html)
-  names asynchronous behavior as a main source of flaky tests and advises
+  names asynchronous behavior among the common sources of flaky tests and advises
   against sleeping for a guessed time. The ordering follows from it: completing
   deterministically removes the wait, a published notification removes the
   guess, and a bounded poll is the remaining fallback. Forcing the interleaving
