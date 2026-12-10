@@ -71,6 +71,24 @@ class TddPolicyContractTest(unittest.TestCase):
             with self.subTest(choice=choice):
                 self.assertIn(f"tdd-policy-behavior-{choice}", cases)
 
+    def test_kept_characterization_carries_the_label_the_audit_exempts(self) -> None:
+        workflow = " ".join(
+            (TDD_ROOT / "references/core-workflow.md").read_text(encoding="utf-8").split()
+        )
+        self.assertIn(
+            "kept at the seam stay as regression tests labeled as characterization", workflow
+        )
+        audit_rules = (
+            ROOT / "souroldgeezer-audit/skills/test-quality-audit/references/procedures"
+            / "audit-rules-and-common-mistakes.md"
+        )
+        rules = " ".join(audit_rules.read_text(encoding="utf-8").split())
+        self.assertIn("a clear characterization or scaffold name or comment", rules)
+        cases = {c["id"]: c for c in read_jsonl(f"{EVALS}/behavior-cases.jsonl")}
+        case = cases["tdd-policy-behavior-characterization-expires"]
+        self.assertIn("labeled as characterization", " ".join(case["required_checks"]))
+        self.assertIn("without a characterization label", " ".join(case["forbidden_behaviors"]))
+
     def test_trigger_cases_distinguish_opt_in_from_installation_and_audit(self) -> None:
         cases = {
             case["id"]: case["expected_activation"]

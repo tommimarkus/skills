@@ -123,8 +123,10 @@ Sources are linked and paraphrased; none of their text is bundled.
   keeping a hard-won test out of sunk cost.
 - Characterization expiry. Characterization coverage exists to protect a
   refactor in flight, so only what sits below the seam expires with it. Tests
-  already at the seam are ordinary regression tests and leave only through
-  supersession.
+  kept at the seam stay as regression tests and leave only through
+  supersession. They keep a characterization label because they pin observed
+  behavior rather than a stated requirement; `test-quality-audit` treats
+  unlabeled characterization as a smell and exempts labeled characterization.
 - Behavior removal. A test for behavior that no longer ships has nothing to
   regress against, so it goes in the same change and needs no successor. The
   coverage clause is intact: removed behavior is no longer shipped.

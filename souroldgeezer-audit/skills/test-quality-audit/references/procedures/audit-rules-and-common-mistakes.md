@@ -48,9 +48,9 @@ auditor mistakes that prevent noisy or misrouted reviews.
   process-boundary mocks unless an extension says otherwise.
 - A test without a stateable requirement is characterization regardless of how
   polished it looks.
-- Labeled characterization scaffolding under `characterization/`, `legacy/`,
-  or `golden/`, or with a clear scaffold comment, is not a characterization
-  smell.
+- Labeled characterization under `characterization/`, `legacy/`, or `golden/`,
+  or with a clear characterization or scaffold name or comment, is not a
+  characterization smell.
 
 ## Integration-Specific Rules
 
@@ -102,7 +102,7 @@ auditor mistakes that prevent noisy or misrouted reviews.
   behavior, such as an outbound message, audit event, or process-boundary call.
 - Calling a boundary-value assertion tautological just because it duplicates a
   simple case.
-- Demanding intent for explicitly labeled characterization scaffolding.
+- Demanding intent for explicitly labeled characterization.
 - Scoring quality from coverage alone.
 - Fabricating certainty about expected-value correctness when provenance is
   unknown.

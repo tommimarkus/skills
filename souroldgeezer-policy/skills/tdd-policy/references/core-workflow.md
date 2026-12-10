@@ -288,9 +288,9 @@ tests this cycle wrote, touched, or made redundant:
   expected result at the required step under equivalent inputs. Retain distinct
   boundaries, interactions, or a short case with demonstrated diagnostic value.
 - **Characterization expiry.** When a refactor lands, characterization tests it
-  added below the seam are deleted or rewritten at the seam. Those written at
-  the seam stay as ordinary regression tests and retire later only through
-  supersession.
+  added below the seam are deleted or rewritten at the seam. Characterization
+  tests kept at the seam stay as regression tests labeled as characterization
+  by name, location, or comment, and retire later only through supersession.
 - **Structure-coupled tests.** When a behavior-preserving refactor in this
   cycle needed edits to existing assertions because they pin incidental
   internal structure, those tests are structure-coupled. Apply "Maintaining
@@ -304,7 +304,7 @@ tests this cycle wrote, touched, or made redundant:
   When the project configures a duplication detector, run it on the test files
   touched this cycle and fold its findings into shared helpers.
 - **Level.** Move a test down a level when a lower level proves the same thing
-  through the seam.
+  through the seam; retire the higher-level test under "Superseded tests".
 - **Insufficient evidence.** Where evidence is insufficient, retain the test
   and name the verification needed.
 
