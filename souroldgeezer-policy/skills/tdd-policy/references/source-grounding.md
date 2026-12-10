@@ -68,6 +68,20 @@ rationale per rule:
   is why RED must be able to fail where it runs, and why expected values never
   come from the authoring environment. Missing locale data falls back silently,
   so a requested setting is asserted to have taken effect.
+- Synchronization and concurrency: Martin Fowler's
+  [Eradicating Non-Determinism in Tests](https://martinfowler.com/articles/nonDeterminism.html)
+  names asynchronous behavior as a main source of flaky tests and advises
+  against sleeping for a guessed time. The ordering follows from it: completing
+  deterministically removes the wait, a published notification removes the
+  guess, and a bounded poll is the remaining fallback. Forcing the interleaving
+  with a barrier or latch makes a race reproducible instead of probabilistic;
+  a sleep only changes its odds.
+- Host tools: Bazel's [Hermeticity](https://bazel.build/basics/hermeticity)
+  describes builds whose result depends only on declared inputs, not on what
+  the host happens to have installed. A test follows the same rule: an
+  undeclared host binary is an undeclared input, a declared one is provisioned
+  at a version in its own lane, and a skip there hides the missing guarantee.
+  A skipped test also cannot fail, so it cannot serve as RED.
 - Minimal input and isolation: the smallest fixture keeps failures diagnosable
   and fast; per-test resources remove order dependence.
 - Lane: a marker, tag, or location lets the project run each size where it

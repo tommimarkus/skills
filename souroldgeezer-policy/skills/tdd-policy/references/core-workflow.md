@@ -53,7 +53,7 @@ standing-line rule — the invariant inline, never a bare pointer. Template:
 > on failure. Use a fresh lifecycle when the check exercises startup, admission, recovery,
 > tampering, or isolation itself. When introducing or changing shared setup, verify the expected
 > setup count and failure cleanup with a focused check.
-> Tests never depend on real sleeps, clocks, or the machine's locale or timezone.
+> Tests never depend on real sleeps or clocks, polling where completion can be awaited, undeclared host tools, or the machine's locale or timezone.
 > Run the focused scenario for RED and GREEN, affected checks after convergence,
 > and broader checks at the project's declared cadence.
 > Seam <rule|public API of each module>. Scope <globs|default, including behavior-bearing
@@ -188,7 +188,8 @@ order:
    failure precisely represents the intended behavior.
    Unrelated failures do not establish RED; add or extend a focused test and
    observe it fail for the intended reason. RED must be able to fail where it
-   runs: formatting, parsing, collation, case-mapping, and time behavior may be
+   runs, and a test that skips where it runs (missing tool or setting) cannot
+   establish RED: observe it fail, in the lane that runs it. Formatting, parsing, collation, case-mapping, and time behavior may be
    unable to fail under the author's own locale or timezone, so run RED under a
    value that can fail — a comma-decimal locale, a locale with special case
    mapping, or a non-UTC zone with daylight saving. Classify the output first:
@@ -216,14 +217,25 @@ order:
 - **Setup lifetime:** the widest scope only for immutable or safely resettable
   infrastructure. Mutable data, users, and sessions stay per-test, with cleanup
   that runs even when the test fails.
-- **Time and waiting:** No fixed sleeps or real clocks. Control time, or wait on
-  an observable condition with a bounded timeout.
+- **Time and waiting:** No fixed sleeps or real clocks. Prefer deterministic
+  completion: await the handle, join, drain a controlled scheduler, advance an
+  injected clock, or use a synchronous double. Otherwise wait on a notification
+  the subject publishes. Poll with a bounded timeout only for out-of-process
+  state that publishes no notification.
+- **Concurrency:** force the interleaving under test with a barrier, latch, or
+  controlled scheduler. Never use a sleep to widen a race window, and never
+  repeat a test hoping to hit the race.
 - **Machine independence:** the result must not depend on the runner's locale or
   culture, timezone, encoding, line endings, path separators, or message
   language. Set any of these the behavior depends on explicitly, preferably in
   process. When it is set through the environment, assert it took effect:
   missing locale data falls back silently. Expected values never come from the
   authoring environment.
+- **Host tools:** do not depend on host-installed binaries or user-level
+  configuration unless the subject declares the tool as a runtime dependency.
+  Then the test belongs to the lane that provisions it at a declared version,
+  and fails there, not skips, when it is missing. A test never shells out to a
+  host tool to compute its expected value.
 - **Through the seam:** act and assert through the seam, on what it returns,
   emits, or persists, never on private state or internal call order. Needing a
   private member to reach the behavior is a design signal for
