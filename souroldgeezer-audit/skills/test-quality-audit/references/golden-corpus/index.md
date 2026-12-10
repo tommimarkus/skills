@@ -30,7 +30,9 @@ sleeps, host tools, catch-all error assertions, polling despite a completion
 signal, browser locale, and tests skipped in every lane. Each such code has a
 case that expects it and a counterpart that must not raise it, such as a
 bounded readiness poll on a container with no notification or a declared tool
-in a lane that installs it and fails when it is missing.
+in a lane that installs it and fails when it is missing. Two cases cover
+judgments a live audit got wrong: a poll for an effect the subject finished
+before its reply, and a skip guard for a tool listed only in contributor docs.
 
 Every row is an original synthetic example written for this corpus; none
 reproduces third-party code or text.

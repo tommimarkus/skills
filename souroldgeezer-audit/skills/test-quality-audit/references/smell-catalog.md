@@ -128,7 +128,7 @@ Applies when `SKILL.md` step 0b selects the integration rubric. Codes are prefix
 `I-HC-A2` — Shared seed data mutated across tests; cross-test pollution by construction.
 `I-HC-A3` — Test depends on migration ordering without declaring it.
 `I-HC-A4` — Shared container with no per-test data scoping; first test's writes are the second test's preconditions.
-`I-HC-A5` — Fixed sleeps, elapsed-time success conditions, retries concealing failed operations, or sleeps widening a race window; bounded state waits are valid synchronization under testing-core.
+`I-HC-A5` — Fixed sleeps, elapsed-time success conditions, retries concealing failed operations, or sleeps widening a race window; a bounded state wait is valid only for out-of-process state with no notification.
 `I-HC-A6` — Test asserts on log text that is not a published audit event.
 `I-HC-A7` — Migration test runs against an empty database and asserts nothing about row state.
 `I-HC-A8` — Snapshot of a full entity graph with no schema source; characterization at the integration layer.
@@ -137,7 +137,7 @@ Applies when `SKILL.md` step 0b selects the integration rubric. Codes are prefix
 `I-HC-A11` — Fragile setup; arrange block depends on state it cannot guarantee (retries concealing failed operations, seed data it did not create, live third-party boundary without a stub, shared mutating factory). Bounded setup readiness waits are valid synchronization.
 `I-HC-A12` — Result depends on the machine; locale, timezone, encoding, line endings, path separators, or message language left to the runner.
 `I-HC-A13` — Assertions that may never run; a handler never proved to fire, a loop over results that can be empty, or unawaited async work.
-`I-HC-A14` — Undeclared or unprovisioned host tool; a `PATH` binary the SUT does not declare or no lane installs at a declared version, or a skip-when-missing that no lane is guaranteed to run.
+`I-HC-A14` — Undeclared or unprovisioned host tool; a `PATH` binary the SUT does not declare or no lane installs at a declared version, or a skip-when-missing that no lane is guaranteed to run; contributor docs are not a lane, and a skip guard is never a positive.
 
 ### High-confidence smells, sub-lane B / out-of-process contract (I-HC-B*)
 
@@ -158,7 +158,7 @@ Applies when `SKILL.md` step 0b selects the integration rubric. Codes are prefix
 `I-LC-4` — Parameterized cases lack distinct obligations or failure modes after contract-partition review; equal expected values alone are not redundancy.
 `I-LC-5` — Repeated fixture construction is not a smell by itself: cheap deterministic setup can protect isolation. Assess expensive repetition through Deep lifecycle evidence; recommend sharing only with immutable or safely resettable resources and failure-safe cleanup.
 `I-LC-6` — Broad integration test where a narrow one would do; seam conflation.
-`I-LC-7` — Polling where the SUT offers a completion handle or notification; bounded, but slower and load-sensitive.
+`I-LC-7` — Polling where the SUT offers a completion handle or notification, or has already finished the effect before a response, return, or exit the test receives; bounded, but slower and load-sensitive.
 
 ### Positive signals (I-POS-*)
 
