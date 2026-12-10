@@ -38,6 +38,7 @@ def _run_guard(command: str, cwd: Path, tool_name: str = "Bash") -> dict | None:
         input=payload,
         capture_output=True,
         text=True,
+        timeout=30,
     )
     # The guard always exits 0; allow == empty stdout, deny == JSON on stdout.
     assert proc.returncode == 0, f"guard exited {proc.returncode}: {proc.stderr}"
@@ -47,10 +48,18 @@ def _run_guard(command: str, cwd: Path, tool_name: str = "Bash") -> dict | None:
     return json.loads(out)
 
 
-@unittest.skipUnless(GUARD.exists(), "guard script missing")
-@unittest.skipUnless(shutil.which("git"), "git not available")
-@unittest.skipUnless(shutil.which("jq"), "jq not available")
 class WorktreeCommitGuardTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        # The guard fails open without git or jq, so a skip here would hide a
+        # broken environment: both are declared contributor prerequisites.
+        missing = [tool for tool in ("git", "jq") if shutil.which(tool) is None]
+        if missing:
+            raise AssertionError(
+                f"required tool(s) not on PATH: {', '.join(missing)}; install them "
+                "(prerequisites in docs/contributing.md)"
+            )
+
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)

@@ -350,8 +350,9 @@ class SkillArchitectureReportTest(unittest.TestCase):
 
             self.assertEqual([], module.find_skill_files(repo))
 
-    @unittest.skipIf(shutil.which("uv") is None, "uv is required by the report wrapper")
     def test_shell_wrapper_help_smoke(self) -> None:
+        if shutil.which("uv") is None:
+            self.fail("uv is a declared prerequisite (docs/contributing.md); install it")
         result = subprocess.run(
             ["bash", str(WRAPPER), "--help"],
             cwd=REPO_ROOT,

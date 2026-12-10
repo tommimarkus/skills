@@ -16,11 +16,12 @@ CHECKS = (
 
 
 class LeanAuditPythonStandardTest(unittest.TestCase):
-    @unittest.skipIf(shutil.which("uv") is None, "uv is not installed")
     def test_standard_gates(self) -> None:
+        if shutil.which("uv") is None:
+            self.fail("uv is a declared prerequisite (docs/contributing.md); install it")
         for name, cmd in CHECKS:
             with self.subTest(check=name):
-                # Only a missing `uv` skips; a fetch failure, timeout or any
+                # A missing `uv` fails above; a fetch failure, timeout or any
                 # non-zero exit is a real gate failure and surfaces the output.
                 try:
                     proc = subprocess.run(
