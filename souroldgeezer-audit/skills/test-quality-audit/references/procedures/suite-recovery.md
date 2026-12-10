@@ -33,7 +33,7 @@ Reuse the Deep evidence already in hand; never re-derive it here:
 
 ## Program steps
 
-Emit the steps in this fixed order. Every item carries the action or
+Use the requested objective to select the applicable steps. Every item carries the action or
 disposition, an evidence gate (what must be shown before the item counts as
 done), an acceptance command (the project's own configured command, never an
 invented one), expected impact in seconds or share of lane time (`unknown`
@@ -49,15 +49,14 @@ item ordering then falls back to static level classification, and the program
 names the configured runner's own report flag as the project command that
 would supply timing on the next run. Never a request for new instrumentation.
 
-### 2. Lane split first
+### 2. Choose the recovery objective
 
-Classify every test by level (in-process unit, in-process integration, child
-process or CLI, end-to-end) and by resource use (network, filesystem,
-subprocess, sleeps, browsers). Propose lane commands and cadences: a
-pre-commit fast lane, a pre-merge lane, and a nightly or scheduled lane for
-the rest. This restores the development loop before any test is touched; it is
-the `SH-LC-5` → `SH-POS-5` move, and it comes first because it needs no
-per-test judgment.
+For faster routine feedback, classify cases by level and resource use. Where
+cadence can change, propose the fast, pre-merge and scheduled lanes first
+(`SH-LC-5` → `SH-POS-5`). For a cheaper complete run, start with work that
+can disappear while all required behavior stays covered. Moving a case to
+nightly still pays its cost on each complete run. If both objectives matter,
+report the effect on each.
 
 ### 3. Ratchet budget
 
@@ -75,8 +74,12 @@ project declares it. Missing evidence is a limit, not a new numeric tolerance.
 
 ### 4. Slow tail first
 
-Rank candidates by time share × cross-layer overlap × SUT risk tier and emit
-items in the existing disposition vocabulary, each with its gate:
+Use time share to find candidates. Rank by removable work, verified overlap
+and risk. Deduct setup still needed by other cases and the cost of replacement
+checks. Count avoided operations when durations are unknown. For a full-run
+speedup claim, compare complete runs under matched runner and resource settings.
+Worker time off the critical path can shrink with no change in elapsed time.
+Report total CPU time separately when available.
 
 - `move down` — gate: the lower-level test fails for the same regression the
   higher-level test caught, shown by failure attribution or a deliberate
@@ -109,13 +112,14 @@ items in step 4.
 Batch items by area or owner. After each batch, re-measure with the snapshot
 helper on an already authorized new report and re-rank the remaining tail.
 Change a baseline or budget only from accepted evidence under step 3, never
-automatically after each batch. Stop when every lane meets its target. State when
+automatically after each batch. Stop when the requested target is met, or
+report the observed result and remaining candidates if the target is open. State when
 to re-run Deep: after the last batch, or when comparable evidence shows a declared-budget breach. Do not rerun
 Deep merely because an unqualified duration increased.
 
 ## Output block
 
-Append after the worklist:
+Append after the worklist. Include the lane proposal and ratchet only when applicable.
 
 ```markdown
 ## Suite recovery program
@@ -156,7 +160,6 @@ the project executes it as ordinary work.
   runner flag.
 - Emitting a program for a healthy suite, or padding one with items the
   evidence does not rank.
-- Treating test count or a pyramid shape as a target; the targets are the
-  per-lane budgets.
+- Treating test count or a pyramid shape as a target. Use project-declared targets.
 - Editing, deleting, quarantining, or rescheduling tests, or running anything
   beyond the authorized Deep evidence ladder.

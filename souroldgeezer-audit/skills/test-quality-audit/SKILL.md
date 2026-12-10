@@ -87,7 +87,7 @@ remains per-test and never loads this procedure.
 
 In Deep mode only, when the Suite health block substantiates a Feedback or
 Efficiency finding (`SH-HC-1`, `SH-HC-2`, `SH-HC-7`, `SH-LC-2`, `SH-LC-4`,
-`SH-LC-5`) or the user asks for a plan to bring a suite under a budget, also load
+`SH-LC-5`) or the user requests a plan to reduce complete-run cost or meet a budget, also load
 [`references/procedures/suite-recovery.md`](references/procedures/suite-recovery.md)
 and append its propose-only program after the worklist. Quick never loads
 it; a healthy suite does not load it.

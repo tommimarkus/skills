@@ -147,8 +147,8 @@ order:
 1. **Inventory.** Inspect the existing tests, fixtures and helpers, and the
    lane's current run time against its budget when readable.
 2. **Additional value.** If an existing test already detects the regression,
-   extend or rely on it. Every retained addition covers a distinct behavioral
-   obligation or failure mode; judge that from the obligation. Unique mutant
+   extend or rely on it. A retained addition should catch a distinct wrong
+   result or materially shorten diagnosis of a recurring failure. Unique mutant
    kills are supporting evidence, not a prerequisite for retaining a useful
    regression test: configured operators may not represent its failure mode.
    Run configured mutation tooling at the project's declared cadence, or when
@@ -281,10 +281,12 @@ tests this cycle wrote, touched, or made redundant:
   at the seam when it pins a distinct seam obligation, otherwise delete it.
   Deleting a scaffold needs no supersession proof, because it never pinned
   seam behavior. GREEN does not land with an unresolved scaffold test.
-- **Superseded tests.** A test that pins seam behavior retires only through
-  supersession. Retire a test whose regression protection is now carried by
-  the test just written or extended: name the successor and show it fails for
-  the retired test's reason, or use a controlled removal.
+- **Superseded tests.** For a test this cycle added, touched, or made redundant,
+  name the surviving check for each obligation and show it fails for the same wrong result, using
+  existing failure evidence or a controlled removal that challenges the survivor.
+  An unchanged journey can carry the obligation if its assertion observes the
+  expected result at the required step under equivalent inputs. Retain distinct
+  boundaries, interactions, or a short case with demonstrated diagnostic value.
 - **Characterization expiry.** When a refactor lands, characterization tests it
   added below the seam are deleted or rewritten at the seam. Those written at
   the seam stay as ordinary regression tests and retire later only through

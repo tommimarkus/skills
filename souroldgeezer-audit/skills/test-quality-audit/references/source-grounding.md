@@ -128,6 +128,11 @@ examples, fixtures, schemas, diagrams, logos, or screenshots.
   retaining verify-then-retire evidence. These scenarios are original and do
   not claim measured productivity improvements.
 
+- A maintainer's complete-run retention exercise exposed a conflict with the
+  mandatory lane split. The synthetic two-worker case checks both directions
+  of overlap and separates avoided work from measured elapsed time. Its times
+  are scenario inputs. The project owns its processor limits and time targets.
+
 ## Pin-maintenance clarification (2026-10-29)
 
 Source: maintainer request reporting repeated Fivee acceptance/re-pin cycles.

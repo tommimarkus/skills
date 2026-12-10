@@ -349,7 +349,6 @@ class TestQualitySuiteHealthSurfaceTest(unittest.TestCase):
             "## Inputs",
             "## Program steps",
             "### 1. Baseline",
-            "### 2. Lane split first",
             "### 3. Ratchet budget",
             "### 4. Slow tail first",
             "### 5. Runner levers",

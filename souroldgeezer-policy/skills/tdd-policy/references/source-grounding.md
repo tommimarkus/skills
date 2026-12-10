@@ -34,7 +34,10 @@ gate is deferred. Keep guidance original and link external material only when ne
 - Keep the suite in REFACTOR. The earlier contract preserved coverage but never
   retired anything. In-cycle supersession is the one retirement the author can
   evidence — the successor fails for the retired test's reason — so it lives
-  here; retirement judged from similarity or history stays with
+  here. In the maintainer's retention exercise, requiring a newly edited
+  successor kept a duplicate despite a replay against the unchanged journey.
+  The paired synthetic eval varies the journey's assertion.
+  Retirement judged from similarity or history stays with
   `test-quality-audit` as `verify-then-retire`.
 - The feedback budget is declared once by the project and `inherited` where a
   budget already exists. The policy observes the configured command's run time

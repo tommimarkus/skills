@@ -206,7 +206,7 @@ do not establish semantic fidelity. Trace totals include provider-specific cache
 
 - “Review this API for inconsistent error responses” loads `api-design`.
 - “Audit this pull request’s test suite” loads `test-quality-audit`.
-- “Our suite takes an hour; plan how to get it under ten minutes” loads `test-quality-audit` in Deep mode with its propose-only recovery program.
+- “How can we make each complete test run cheaper?” loads `test-quality-audit` in Deep mode. Its recovery program distinguishes work removed from a full run and time saved on routine feedback.
 - “Create a user-flow and responsive layout for this dashboard” loads `app-design`.
 - “Prepare this issue for implementation” loads `issue-ops`.
 

@@ -165,6 +165,10 @@ Classify each portfolio candidate as `keep`, `strengthen`, `move down`,
 deletion from coverage similarity alone. A retirement candidate needs
 distinct-contract review plus mutation, failure-attribution, or
 controlled-removal evidence; absent that evidence, use `verify-then-retire`.
+A longer journey may already reject the short case's wrong result at the
+same step. Check the input, expected result and surviving assertion in either
+direction. Preserve distinct interaction failures, boundaries and demonstrated
+diagnostic value.
 
 A `structure-coupled: <named tests>` record is a compact named exception in an
 ordinary task note, commit message, or PR/MR text, naming an existing test that

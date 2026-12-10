@@ -31,8 +31,8 @@ setup, verify the expected setup count and failure cleanup with a focused check.
 2. Implement and rerun the focused test. Run affected checks after convergence
    and broader gates at the repository's declared cadence.
 3. Resolve temporary scaffold tests before landing. Remove coverage for retired
-   behavior. Consolidate surviving coverage when a successor catches the same
-   regression.
+   behavior. A development test may retire against an unchanged test that
+   demonstrably catches the same wrong result at the required step.
 
 Use `enforce-initialized` for this path and `lookup` for questions. Report
 evidence from the checks that ran, material limits, and meaningful exceptions
