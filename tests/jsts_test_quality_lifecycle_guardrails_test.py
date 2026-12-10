@@ -124,7 +124,7 @@ class JsTsReactLifecycleGuardrailsTest(unittest.TestCase):
         golden = read_jsonl(GOLDEN)
         expected = {
             "TQA-GOLD-0057": ("nextjs", "unit", [], ["nextjs.LC-1"]),
-            "TQA-GOLD-0058": ("nextjs", "integration", [], ["sub-lane-B"]),
+            "TQA-GOLD-0058": ("nextjs", "integration", [], []),
             "TQA-GOLD-0059": ("nodejs", "unit", [], ["nodejs.HC-1", "nodejs.LC-U1"]),
             "TQA-GOLD-0060": ("nodejs", "unit", ["nodejs.HC-1"], []),
             "TQA-GOLD-0061": ("synthetic", "e2e", [], ["E-HC-A6"]),
@@ -139,6 +139,8 @@ class JsTsReactLifecycleGuardrailsTest(unittest.TestCase):
                 self.assertEqual(rubric, case["rubric"])
                 self.assertEqual(smells, case["expected_smells"])
                 self.assertTrue(set(forbidden).issubset(set(case["forbidden_smells"])))
+        self.assertEqual("A", golden["TQA-GOLD-0058"]["sub_lane"])
+        self.assertIn("route-to-sub-lane-B", golden["TQA-GOLD-0058"]["forbidden_actions"])
         self.assertEqual([], golden["TQA-GOLD-0065"]["expected_suite_health_smells"])
         self.assertEqual(["universal-e2e-ratio-ceiling"], golden["TQA-GOLD-0065"]["forbidden_actions"])
 
