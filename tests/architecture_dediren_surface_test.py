@@ -1322,7 +1322,9 @@ class ArchitectureDedirenSurfaceTest(unittest.TestCase):
         ))
 
     def test_current_dediren_pin_is_synchronized_across_runtime_guidance(self) -> None:
-        pin = "2026.11.2"
+        pin = load_script_module(
+            "dediren_runtime_for_pin_sync", ARCH_REFS / "scripts" / "dediren_runtime.py"
+        ).DEDIREN_VERSION_DEFAULT
         expectations = {
             ARCH_PLUGIN / "docs" / "architecture-reference" / "architecture.md": f"(`{pin}`)",
             ARCH_PLUGIN
