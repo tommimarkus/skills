@@ -144,21 +144,24 @@ At a service-to-service boundary, prefer a consumer-driven contract test (Pact-s
 
 Codes are prefixed `I-` to distinguish from the unit-testing rubric, which uses bare `HC-` / `LC-`.
 
-### 5.1 High-confidence smells, sub-lane A (in-process) — `I-HC-A1..I-HC-A10`
+### 5.1 High-confidence smells, sub-lane A (in-process)
 
 1. **`I-HC-A1`** — Every dependency mocked. No real seam exercised. The test claims to integrate but integrates nothing; belongs in the unit lane.
 2. **`I-HC-A2`** — Shared seed data mutated across tests. Cross-test pollution by construction.
 3. **`I-HC-A3`** — Test depends on migration ordering without declaring it. Reorder the file list, watch the suite collapse.
 4. **`I-HC-A4`** — Shared container with no per-test data scoping. The first test's writes are the second test's preconditions.
-5. **`I-HC-A5`** — Fixed sleeps, elapsed-time success conditions, or test retries that conceal failed operations. Bounded waits on state predicates are valid under [the shared rule](testing-core.md#synchronization-and-execution-cost).
+5. **`I-HC-A5`** — Fixed sleeps, elapsed-time success conditions, test retries that conceal failed operations, or a sleep that widens a race window instead of forcing the interleaving with a barrier or latch. Bounded waits on state predicates are valid under [the shared rule](testing-core.md#synchronization-and-execution-cost).
 6. **`I-HC-A6`** — Test asserts on log text that is not a published audit event. Couples the test to a string.
 7. **`I-HC-A7`** — Migration test runs against an empty database and asserts nothing about row state. Proves the migration parses; nothing more.
 8. **`I-HC-A8`** — Snapshot of a full entity graph with no schema source. Pure characterization at the integration layer.
 9. **`I-HC-A9`** — Test writes data and never cleans up — or only cleans up on the happy path. Flake compounds with run count.
 10. **`I-HC-A10`** *(integration analogue of unit-testing §6)* — Incidental coverage. The test sweeps a large amount of code into execution but the only assertion is "no exception thrown." High line coverage, near-zero behavioral coverage.
 11. **`I-HC-A11`** — Fragile setup. The arrange block depends on state or behavior it cannot guarantee: retries that conceal failed operations, seed data the test did not create, a live third-party boundary with no stub, or a shared factory that mutates across tests without per-test isolation. Distinct from `I-HC-A2`/`I-HC-A4` (shared-state *mutation*): this smell targets the *arrange block itself* as a risk surface — setup that is non-deterministic by construction. Rewrite: seed preconditions with per-test factories and unique keys (`I-POS-4`); stub third-party boundaries at the process boundary; bounded readiness waits are valid synchronization, including in setup. Judge retries against the operation's contract; repeating a failed operation until it passes is not readiness evidence.
+12. **`I-HC-A12`** — Result depends on the machine. The subject formats, parses, compares, builds paths, or reads time under the runner's locale, timezone, encoding, line endings, path separators, or message language, and the test never sets it ([testing-core](testing-core.md#hermetic-environment)).
+13. **`I-HC-A13`** — Assertions that may never run. An assertion inside a handler or subscription the test never proves fired, a loop over query results that can be empty, or async work the test does not await. The test passes when nothing happens.
+14. **`I-HC-A14`** — Undeclared or unprovisioned host tool. The test needs a binary from the host's `PATH` that the subject does not declare as a runtime dependency, or that no lane installs at a declared version; or it skips when the tool is missing and no lane is guaranteed to run it ([testing-core](testing-core.md#hermetic-environment)).
 
-### 5.2 High-confidence smells, sub-lane B (out-of-process contract) — `I-HC-B1..I-HC-B8`
+### 5.2 High-confidence smells, sub-lane B (out-of-process contract)
 
 1. **`I-HC-B1`** — Assertion on an implementation-detail response field (internal id format, debug field, pagination cursor encoding) with no spec reference. The next refactor breaks the test, not the contract.
 2. **`I-HC-B2`** — Test hits a test-only endpoint that does not exist in production. Whatever the test proves, it does not prove what production does.
@@ -169,7 +172,7 @@ Codes are prefixed `I-` to distinguish from the unit-testing rubric, which uses 
 7. **`I-HC-B7`** — Auth test with only a happy-path valid token/session. No missing token, expired token, tampered or malformed token, wrong issuer/audience/type where applicable, insufficient scope/role, cross-user or cross-tenant attempt, logout-invalidated session, or CSRF failure when those branches are part of the SUT. The negative space is exactly where auth bugs live.
 8. **`I-HC-B8`** — Contract test whose "expected" payload was pasted from a recorded run, with no consumer behind it. The contract is fictional.
 
-### 5.3 Low-confidence smells, shared across sub-lanes — `I-LC-1..I-LC-6`
+### 5.3 Low-confidence smells, shared across sub-lanes
 
 1. **`I-LC-1`** — One giant test class covering unrelated features. Suggests no per-feature thinking; more likely to harbor cross-test coupling.
 2. **`I-LC-2`** — Test name ends in `_Works` or `_Integration` or `_EndToEnd` with no requirement in the name.
@@ -181,6 +184,7 @@ Codes are prefixed `I-` to distinguish from the unit-testing rubric, which uses 
    expensive fixture through `SH-HC-7` or `SH-LC-7`; do not recommend sharing
    without evidence that the resource is immutable or safely resettable.
 6. **`I-LC-6`** — Broad integration test where a narrow one would do. Seam conflation.
+7. **`I-LC-7`** — Polling where the subject offers a completion handle or notification. Bounded, but slower than the signal it ignores and timed by a guess about load. Low confidence because the signal may not be reachable from the test ([testing-core](testing-core.md#synchronization-and-execution-cost)).
 
 ### 5.4 Positive signals (reward these)
 
@@ -191,10 +195,11 @@ Codes are prefixed `I-` to distinguish from the unit-testing rubric, which uses 
 5. **Hermetic by construction.** Test runs offline, runs in parallel with itself, produces the same result twice in a row.
 6. **Asserts on a published contract** with a cited source — status code, error envelope, audit event schema, OpenAPI fragment.
 7. **Tests that express an invariant** — round-trip, idempotency, "publish only after commit" — rather than a single point.
-8. **Safe lifecycle amortization across the portfolio.** Expensive immutable or
-   safely resettable infrastructure is shared at the narrowest safe scope,
-   while mutable data and sessions remain per-test with failure-safe cleanup
-   (`SH-POS-6` in Deep mode).
+
+Deep mode also rewards safe lifecycle amortization across the portfolio as
+`SH-POS-6`: expensive immutable or safely resettable infrastructure is shared
+at the narrowest safe scope, while mutable data and sessions remain per-test
+with failure-safe cleanup.
 
 ---
 

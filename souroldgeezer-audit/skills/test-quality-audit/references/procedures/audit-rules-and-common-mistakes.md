@@ -31,6 +31,12 @@ auditor mistakes that prevent noisy or misrouted reviews.
   confidence and a next verification step. Never convert a probable gap into an
   implementation-only work item; use mutation evidence or manual review before
   treating it as confirmed.
+- **Judge synchronization by its order, not its timeout.** A bounded wait is
+  valid only at the level testing-core assigns it; ask whether the subject
+  offered a completion handle or notification before accepting a poll.
+- **Treat the host as an input.** Machine settings, host tools, and
+  skip-when-missing guards are hidden inputs until a test or lane fixes them;
+  same-machine reruns cannot clear them.
 - **One finding per test, under one rubric.** Cite all matched smells, but make
   the verdict reflect the dominant failure.
 - **Reward positive signals explicitly.** A useful audit names what is working.
@@ -104,6 +110,13 @@ auditor mistakes that prevent noisy or misrouted reviews.
   simple case.
 - Demanding intent for explicitly labeled characterization.
 - Scoring quality from coverage alone.
+- Accepting a bounded poll without checking for a completion handle or
+  notification, or flagging a poll of out-of-process state that offers none.
+- Accepting a sleep as harmless because it widens a race rather than waits.
+- Counting skip-when-missing tests as covered, or flagging a declared tool
+  dependency whose lane installs it and fails when it is missing.
+- Treating two passing runs on the same machine as evidence against locale,
+  timezone, or host-tool dependence.
 - Fabricating certainty about expected-value correctness when provenance is
   unknown.
 - Stacking findings instead of reporting the one finding that matters.

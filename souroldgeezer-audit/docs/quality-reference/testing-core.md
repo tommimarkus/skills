@@ -16,11 +16,27 @@ adaptations stay in the lane rubric.
 
 ## Synchronization and execution cost
 
-A bounded wait succeeds on an observable state predicate or completion signal;
-its timeout only bounds failure. Readiness polling and auto-retrying assertions
-are valid when they observe the actual required state and preserve meaningful
-failure diagnostics. Do not flag them merely for using a timeout, including in
-setup. Fixed sleeps, success based only on elapsed time, and retries that repeat
+Prefer synchronization in this order:
+
+1. **Deterministic completion.** Await the returned handle or future, join the
+   worker, drain a controlled scheduler, advance an injected clock, or use a
+   synchronous double. The test then never waits on wall time.
+2. **Notification.** Wait on an event, callback, readiness line, or message
+   the subject publishes when the state is reached.
+3. **Bounded polling.** Poll only state that is out of process and publishes no
+   notification, such as an external service's readiness. Take the interval
+   and timeout from a project constant and report the last observed state on
+   failure.
+
+The timeout bounds failure only; success comes from the observed state. Readiness
+polling and auto-retrying assertions are valid at level 3 when they observe the
+actual required state, so do not flag them merely for using a timeout, including
+in setup. Polling skips the order when the subject offers a completion handle or
+notification, or when the polled state is in process; it is slower than the
+signal it replaces and its timeout is a guess about load. Concurrency tests
+force the interleaving under test with barriers, latches, or a controlled
+scheduler. A sleep that widens a race window makes the test pass or fail by
+timing. Fixed sleeps, success based only on elapsed time, and retries that repeat
 failed operations until an error disappears conceal missing synchronization or
 failure; those remain findings. Distinguish a contractually retrying SUT from a
 test that masks its failure.
@@ -32,6 +48,35 @@ tests, include evaluations, filtering, shrinking, and actual fixture/reset
 lifetimes when judging cost; generator syntax alone establishes neither coverage
 nor superiority over examples. Use project evidence and budgets rather than
 inventing limits or requiring new instrumentation.
+
+## Hermetic environment
+
+A test's outcome must not depend on the machine that runs it. This extends
+hermeticity, which the lane rubrics define for data and network, to the runner
+itself.
+
+- **Machine settings.** Locale and culture, timezone, encoding, line endings,
+  path separators, and message language. When the behavior depends on one, the
+  test sets it explicitly, preferably in process, and checks that a setting
+  made through the environment took effect, because missing locale data falls
+  back silently. Machine-facing output must be the same under every setting;
+  for human-facing output the setting is a test input. A test is
+  machine-dependent when the subject formats, parses, compares, or reads time
+  under an ambient setting the test never fixes; it passes on the author's
+  machine and fails elsewhere.
+- **Host tools.** Binaries resolved from `PATH`, their versions, and user-level
+  configuration such as a home-directory config file. A tool the subject
+  declares as a runtime dependency is legitimate in the lane that provisions it
+  at a declared version and fails, not skips, when it is missing. A tool the
+  test uses only for convenience, such as a host binary computing an expected
+  value or doing work the language does in process, is a hidden input.
+- **Skip when missing.** A test that skips because a tool or setting is absent
+  has lost its coverage, not passed. That is acceptable only when some lane is
+  guaranteed to run it, and that lane fails instead of skipping. A test that
+  is skipped in every lane observed protects nothing.
+
+A rerun on the same machine cannot expose these dependencies; only a changed
+setting, a reduced `PATH`, or a different host can.
 
 ## Pinned expectations and re-pin review
 

@@ -20,6 +20,7 @@ runtime, reliability, or effectiveness evidence.
 `SH-HC-5` — Retirement policy treats coverage overlap, test count, test-to-code ratio, or “never failed” history as sufficient deletion evidence.
 `SH-HC-6` — The configured current run fails, errors, or exits nonzero.
 `SH-HC-7` — Measured lifecycle evidence attributes a declared-budget breach to unnecessarily repeated initialization or teardown of an immutable or safely resettable resource.
+`SH-HC-8` — A test is skipped in every lane observed, because a tool or setting it needs is missing, and no lane is guaranteed to run it; evidence covers every lane that runs the suite.
 
 ### Low-confidence smells (`SH-LC-*`)
 
@@ -30,6 +31,7 @@ runtime, reliability, or effectiveness evidence.
 `SH-LC-5` — The routine change path is one mixed full-suite lane with no faster lane or deliberately lower cadence.
 `SH-LC-6` — No visible portfolio owner, overlap/gardening review, or retirement cadence.
 `SH-LC-7` — Static lifecycle evidence suggests repeated expensive setup, but timing, baseline, budget, or safe-sharing evidence is incomplete.
+`SH-LC-8` — Tests skip conditionally on a missing tool or setting, and whether some lane is guaranteed to run them, failing instead of skipping, is not visible in the inspected evidence.
 
 ### Positive signals (`SH-POS-*`)
 
@@ -66,6 +68,10 @@ Applies when `SKILL.md` step 0b selects the unit rubric. Cite as `HC-N`, `LC-N`,
 `HC-9` — Disabled or stubbed-out assertions; `assertTrue(true)`, commented-out asserts, `skip()` with no linked issue.
 `HC-10` — Snapshot tests pinning unspecified output; `toMatchSnapshot()` on rendered output with no accompanying spec.
 `HC-11` — Mocks of clock/fs/network returning hardcoded "real" values; signals the test was calibrated against a specific run.
+`HC-12` — Result depends on the machine; the SUT formats, parses, compares, or reads time under the runner's locale, timezone, encoding, line endings, path separators, or message language, which the test never sets.
+`HC-13` — Assertions that may never run; unawaited async work, an assertion in a callback never proved invoked, a loop over a possibly empty collection, or an assertion after the expected throw. Dominant over `HC-4` when the loop's risk is running zero times.
+`HC-14` — Waiting instead of completing; polls, waits with a timeout, or sleeps for in-process work that offers a completion handle, join, controllable scheduler, or injectable clock, or sleeps to widen a race window instead of forcing the interleaving.
+`HC-15` — Host tool in a unit test; runs a host binary to compute an expected value or do work the SUT does in process.
 
 ### Low-confidence smells (LC-*)
 
@@ -81,6 +87,7 @@ Applies when `SKILL.md` step 0b selects the unit rubric. Cite as `HC-N`, `LC-N`,
 `LC-10` — Non-trivial assertion with no failure message; a complex or non-obvious expected value asserted without a `Because(...)` reason, xUnit message argument, or inline comment tying the expectation to a requirement. On failure, the message tells a future debugger nothing.
 `LC-11` — Parameterized test missing contract-derived boundary values. A `[Theory]` / `[TestCase]` / `it.each` exercises a finite set of numeric, string, collection, parser, validation, state, or time-window inputs while visible partitions or constraints have uncovered boundary coverage items. Generic sentinels (`0`, `1`, `-1`, `null`, empty, max) count only when they are actual boundaries for the visible contract; otherwise record `sentinel-only` or `partial-boundary`.
 `LC-12` — Positive or interior-only test with no sibling negative / partition test. A test named `..._Returns_...` / `..._Succeeds` / `..._Persists` on a method that has at least one documented or inferable failure mode (throws, returns error, returns null / `Result.Fail`, validates input), and no sibling test on the same behavior whose name or assertions cover `..._Throws_...` / `..._Fails_...` / `..._Rejects_...` / `..._Returns_Error_...` / `..._Validates_...`. The test covers only the happy path or only the interior of a valid partition.
+`LC-13` — Catch-all error assertion; expects any exception or error where the contract names a specific one, so an unrelated failure satisfies it.
 
 ### Positive signals (POS-*)
 
@@ -121,13 +128,16 @@ Applies when `SKILL.md` step 0b selects the integration rubric. Codes are prefix
 `I-HC-A2` — Shared seed data mutated across tests; cross-test pollution by construction.
 `I-HC-A3` — Test depends on migration ordering without declaring it.
 `I-HC-A4` — Shared container with no per-test data scoping; first test's writes are the second test's preconditions.
-`I-HC-A5` — Fixed sleeps, elapsed-time success conditions, or retries concealing failed operations; bounded state waits are valid synchronization under testing-core.
+`I-HC-A5` — Fixed sleeps, elapsed-time success conditions, retries concealing failed operations, or sleeps widening a race window; bounded state waits are valid synchronization under testing-core.
 `I-HC-A6` — Test asserts on log text that is not a published audit event.
 `I-HC-A7` — Migration test runs against an empty database and asserts nothing about row state.
 `I-HC-A8` — Snapshot of a full entity graph with no schema source; characterization at the integration layer.
 `I-HC-A9` — Test writes data and never cleans up, or only cleans up on the happy path.
 `I-HC-A10` — Incidental coverage; test sweeps a large amount of code into execution but the only assertion is "no exception thrown."
 `I-HC-A11` — Fragile setup; arrange block depends on state it cannot guarantee (retries concealing failed operations, seed data it did not create, live third-party boundary without a stub, shared mutating factory). Bounded setup readiness waits are valid synchronization.
+`I-HC-A12` — Result depends on the machine; locale, timezone, encoding, line endings, path separators, or message language left to the runner.
+`I-HC-A13` — Assertions that may never run; a handler never proved to fire, a loop over results that can be empty, or unawaited async work.
+`I-HC-A14` — Undeclared or unprovisioned host tool; a `PATH` binary the SUT does not declare or no lane installs at a declared version, or a skip-when-missing that no lane is guaranteed to run.
 
 ### High-confidence smells, sub-lane B / out-of-process contract (I-HC-B*)
 
@@ -148,6 +158,7 @@ Applies when `SKILL.md` step 0b selects the integration rubric. Codes are prefix
 `I-LC-4` — Parameterized cases lack distinct obligations or failure modes after contract-partition review; equal expected values alone are not redundancy.
 `I-LC-5` — Repeated fixture construction is not a smell by itself: cheap deterministic setup can protect isolation. Assess expensive repetition through Deep lifecycle evidence; recommend sharing only with immutable or safely resettable resources and failure-safe cleanup.
 `I-LC-6` — Broad integration test where a narrow one would do; seam conflation.
+`I-LC-7` — Polling where the SUT offers a completion handle or notification; bounded, but slower and load-sensitive.
 
 ### Positive signals (I-POS-*)
 
@@ -169,7 +180,7 @@ Sub-lanes: **F** functional user journey, **A** accessibility audit, **P** perfo
 
 `E-HC-F1` — No user-observable assertion; clicks through a flow but asserts only a URL match or element presence.
 `E-HC-F2` — Implementation selectors (CSS class, xpath, internal id, test-id without accessible-name fallback) instead of role/label/accessible-name locators.
-`E-HC-F3` — Fixed sleeps, elapsed-time success conditions, or retries concealing failed operations; bounded state waits and auto-retrying assertions are valid synchronization.
+`E-HC-F3` — Fixed sleeps, elapsed-time success conditions, retries concealing failed operations, or script-evaluated polling where a user-visible condition or network event signals the state; bounded state waits and auto-retrying assertions are valid synchronization.
 `E-HC-F4` — A relevant browser-specific failure outcome is uncovered across the feature's applicable suite. Check sibling and cheaper-layer coverage; a focused happy-path journey alone is not a defect.
 `E-HC-F5` — Shared browser context, cookies, localStorage, or sessionStorage across tests; cross-test pollution by construction.
 `E-HC-F6` — Test name describes UI steps (`Clicks_Login_Button`) instead of user outcomes (`Anonymous_User_Signs_In`).
@@ -178,6 +189,7 @@ Sub-lanes: **F** functional user journey, **A** accessibility audit, **P** perfo
 `E-HC-F9` — Asserts against third-party widget internals the test does not own (OAuth provider DOM, payment iframe, analytics SDK).
 `E-HC-F10` — Test exercises only what an integration test already proves (HTTP contract shape, status codes, response body); belongs in the integration lane.
 `E-HC-F11` — Fragile setup; per-test arrange block depends on state it cannot guarantee (retries concealing failed operations, seed data not created by the test, UI-navigation to create preconditions a backend API could seed, live third-party boundary, shared mutating factory). Bounded readiness waits remain valid.
+`E-HC-F12` — Result depends on the browser's or runner's locale, timezone, or language, which the browser context leaves to the machine.
 
 ### High-confidence smells, sub-lane A / accessibility audit (E-HC-A*)
 
@@ -232,16 +244,16 @@ For auditors trained on Gerard Meszaros's *xUnit Test Patterns* (xunitpatterns.c
 
 | Meszaros name | Core equivalent(s) | Notes |
 |---|---|---|
-| Assertion-Free Test | `HC-1`, `I-HC-A10`, `E-HC-F1` | No assertion, or incidental coverage with only "did not throw". |
+| Assertion-Free Test | `HC-1`, `HC-13`, `I-HC-A10`, `I-HC-A13`, `E-HC-F1` | No assertion, assertions that may never run, or incidental coverage with only "did not throw". |
 | Obscure Test | `HC-7`, `LC-2`, `LC-4`, `LC-7`, `I-LC-2`, `E-HC-F6` | Intent not readable from the test; name, shape, setup, or vocabulary hides it. |
 | Fragile Test | `HC-5`, `HC-6`, `HC-10`, `LC-1`, `I-HC-B1`, `I-HC-B3`, `E-HC-F7`, `E-HC-F8` | Breaks on refactors that don't change behavior — interaction pinning, snapshot pinning, sensitive equality. |
-| Erratic Test | `HC-8`, `HC-11`, `LC-5`, `I-HC-A2`, `I-HC-A4`, `I-HC-A5`, `I-HC-A11`, `E-HC-F3`, `E-HC-F5`, `E-HC-F11` | Nondeterministic or order-dependent — shared fixtures, hardcoded clocks, wall-clock waits. |
+| Erratic Test | `HC-8`, `HC-11`, `HC-12`, `HC-14`, `LC-5`, `I-HC-A2`, `I-HC-A4`, `I-HC-A5`, `I-HC-A11`, `I-HC-A12`, `I-LC-7`, `E-HC-F3`, `E-HC-F5`, `E-HC-F11`, `E-HC-F12` | Nondeterministic, order-dependent, or machine-dependent — shared fixtures, hardcoded clocks, wall-clock waits, ambient locale or timezone. |
 | Conditional Test Logic | `HC-4` | `if` / `for` / `while` / `try-catch` in the test body. |
 | Hard-Coded Test Data | `HC-3` | Pasted literal with no external provenance. |
 | Test Logic in Production | `I-HC-B2`, `E-HC-S5`, `I-HC-A6` (log-contract variant) | Test reaches a test-only endpoint, debug route, or production log-text coupling. |
 | Eager Test | `LC-8`, `I-LC-4`, `E-LC-3` | Parameterized rows with no distinct contract obligation after partition review; a test bundling unrelated behaviors. Equal expected values alone do not establish either smell. |
 | Test Code Duplication | `E-LC-5` | Page Object god-object with duplicated navigation / setup across pages. |
-| Resource Optimism | `HC-11`, `I-HC-A5`, `I-HC-A11` | Test assumes the clock, filesystem, network, or shared fixture is in a known state without verifying it. |
+| Resource Optimism | `HC-11`, `HC-15`, `I-HC-A5`, `I-HC-A11`, `I-HC-A14`, `SH-HC-8` | Test assumes the clock, filesystem, network, shared fixture, or host toolchain is in a known state without verifying it. |
 | Slow Test | `dotnet.LC-5` (slow unit), Suite health runtime evidence in deep-mode step 5 | Runtime outliers are reported against project budgets or as observed distribution facts. |
 
 ### Meszaros smells not directly captured as a core code

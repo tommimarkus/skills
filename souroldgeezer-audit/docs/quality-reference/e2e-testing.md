@@ -142,11 +142,11 @@ Codes are prefixed `E-` to distinguish from unit (`HC-*` / `LC-*` / `POS-*`) and
 
 High-confidence smells are split by sub-lane because the failure modes are incompatible. Low-confidence smells and positive signals are shared.
 
-### 5.1 High-confidence smells, sub-lane F (functional journey) — `E-HC-F1..E-HC-F10`
+### 5.1 High-confidence smells, sub-lane F (functional journey)
 
 1. **`E-HC-F1`** — No user-observable assertion. The test clicks through a flow and asserts only a URL match or an element's presence. The journey could have silently failed in the middle and the test would still pass.
 2. **`E-HC-F2`** — Implementation selectors: CSS class, xpath, internal id, test-id without accessible-name fallback. Breaks on any layout refactor, catches no user-visible regression.
-3. **`E-HC-F3`** — Fixed sleeps, elapsed-time success conditions, or test retries concealing failed operations. Bounded state waits and auto-retrying assertions are valid synchronization. (Analogue of [`I-HC-A5`](integration-testing.md).)
+3. **`E-HC-F3`** — Fixed sleeps, elapsed-time success conditions, test retries concealing failed operations, or polling app state through script evaluation when a user-visible condition or network event signals it ([testing-core](testing-core.md#synchronization-and-execution-cost)). Bounded state waits and auto-retrying assertions are valid synchronization. (Analogue of [`I-HC-A5`](integration-testing.md).)
 4. **`E-HC-F4`** — A relevant browser-specific failure outcome is uncovered across the feature's applicable suite. Inspect sibling and cheaper-layer coverage before flagging; a focused happy-path journey needs no duplicated negative matrix when the remaining obligations are already proved at sufficient layers. If that coverage is unavailable, record the uncertainty rather than assert a gap.
 5. **`E-HC-F5`** — Shared browser context, cookies, localStorage, or sessionStorage across tests. Cross-test pollution by construction. (Browser-layer analogue of [`I-HC-A2`](integration-testing.md).)
 6. **`E-HC-F6`** — Test name describes UI steps (`Clicks_Login_Button_Then_Types_Email`) instead of user outcomes (`Anonymous_User_Signs_In`). The name is the first thing the audit checks against the provenance question in §1.
@@ -155,8 +155,9 @@ High-confidence smells are split by sub-lane because the failure modes are incom
 9. **`E-HC-F9`** — Asserts against third-party widget internals the test does not own — OAuth provider DOM, payment iframe, analytics SDK state. The widget will change on a schedule the test cannot control.
 10. **`E-HC-F10`** — Test exercises only what an integration test already proves: HTTP contract, status codes, response body shape, header values. Move to sub-lane B of the integration rubric.
 11. **`E-HC-F11`** — Fragile setup. The per-test arrange block depends on state or behavior it cannot guarantee: retries concealing failed operations, seed data the test did not create, UI-navigation to create preconditions a backend API could seed more reliably, a live third-party boundary with no stub (real OAuth, payment, email delivery), or a shared factory that mutates across tests. Distinct from `E-HC-F3` (wall-clock waits in the *test body*) and `E-HC-F5` (shared *browser context* across tests): this smell targets the *arrange block itself* as a risk surface. A bounded setup readiness wait is valid synchronization; a timeout argument alone is not evidence of fragile setup. Flag repeated failed operations masking an error, not observation of the required state. Rewrite: seed preconditions via a backend API rather than the UI; use per-test factories with unique keys (`E-POS-6`); stub third-party boundaries at the deployment boundary.
+12. **`E-HC-F12`** — Result depends on the browser's or runner's locale, timezone, or language. The test asserts dates, numbers, sorting, or translated text while the browser context leaves locale and timezone to the machine. Set them on the context and treat them as test inputs ([testing-core](testing-core.md#hermetic-environment)).
 
-### 5.2 High-confidence smells, sub-lane A (accessibility audit) — `E-HC-A1..E-HC-A6`
+### 5.2 High-confidence smells, sub-lane A (accessibility audit)
 
 1. **`E-HC-A1`** — Axe rule suppressions with no linked justification (ticket, spec exemption, vendor-widget limitation with a fix date). Silently pins current violations; new regressions in suppressed rules are never caught.
 2. **`E-HC-A2`** — Scans only at page load. Dynamic content, modals, menus, drawers, and focus traps are never audited. Most real a11y bugs live after the first interaction.
@@ -165,7 +166,7 @@ High-confidence smells are split by sub-lane because the failure modes are incom
 5. **`E-HC-A5`** — No WCAG level cited. "Passes axe" without declaring the conformance target (2.1 AA, 2.2 AA, etc.) is not a contract. It is a vibe.
 6. **`E-HC-A6`** — Axe scoped to a container or subtree that excludes relevant rendered content, such as a portal mounted elsewhere in the document. Scanning `document.body` includes portals mounted under `body`; separately cover content that is unopened, hidden, or excluded from the scan.
 
-### 5.3 High-confidence smells, sub-lane P (performance budget) — `E-HC-P1..E-HC-P6`
+### 5.3 High-confidence smells, sub-lane P (performance budget)
 
 1. **`E-HC-P1`** — Perf budget with no external source. A threshold like `LCP < 2500ms` with no citation to Web Vitals, a RUM baseline, or a team SLO is a pasted literal — the performance-layer analogue of [`HC-3`](unit-testing.md).
 2. **`E-HC-P2`** — Single-sample assertion on a noisy metric. One LCP measurement is noise; a budget must assert against p75 or p95 across N runs with N and the percentile declared.
@@ -174,7 +175,7 @@ High-confidence smells are split by sub-lane because the failure modes are incom
 5. **`E-HC-P5`** — Perf test quarantined with a skip tag rather than having its flake root-caused. Quarantine is not a fix; it is a signal that the budget is wrong, the sampling strategy is wrong, or the metric is not deterministic under CI conditions.
 6. **`E-HC-P6`** — Hardware or CI-shape assumption uncontrolled: CPU count, GPU availability, throttling profile, container CPU share. Perf budgets that pass on a developer laptop and fail on CI are measuring the hardware, not the code.
 
-### 5.4 High-confidence smells, sub-lane S (security surface) — `E-HC-S1..E-HC-S5`
+### 5.4 High-confidence smells, sub-lane S (security surface)
 
 1. **`E-HC-S1`** — Asserts a security header's *value* only; does not exercise the browser's enforcement of it. If the test does not need a browser to prove anything, the test is in the wrong lane — move to integration sub-lane B. Sub-lane S exists to prove browser *behavior*, not response headers.
 2. **`E-HC-S2`** — XSS or injection payload test with one pasted-literal payload and no reference to OWASP, a payload list, or a fuzzing corpus. The negative-space coverage is zero.
@@ -182,7 +183,7 @@ High-confidence smells are split by sub-lane because the failure modes are incom
 4. **`E-HC-S4`** — CSP / CORS / frame-ancestors test asserts server response without verifying *browser-side* blocking. The contract under test is what the browser does with the policy, not what the server declared.
 5. **`E-HC-S5`** — Security test that runs against a test-only endpoint, a debug route, or a build flavor that does not exist in production. Whatever it proves, it does not prove what production does. (Browser-layer analogue of [`I-HC-B2`](integration-testing.md).)
 
-### 5.5 Low-confidence smells, shared across sub-lanes — `E-LC-1..E-LC-6`
+### 5.5 Low-confidence smells, shared across sub-lanes
 
 1. **`E-LC-1`** — One giant test class covering journey, a11y, perf, and security concerns at once. Suggests no per-lane thinking and makes the suite harder to quarantine selectively.
 2. **`E-LC-2`** — Test name ends in `_Works` / `_E2E` / `_Journey` / `_Integration` with no user outcome in the name.
@@ -191,7 +192,7 @@ High-confidence smells are split by sub-lane because the failure modes are incom
 5. **`E-LC-5`** — Page Object with >20 methods covering multiple unrelated pages. Likely a god-object carrying multiple lanes' concerns.
 6. **`E-LC-6`** — Test's only wait is a navigation predicate (URL matches or navigation event fires) with no subsequent content check. Navigation completed; whether the page loaded and rendered is unverified.
 
-### 5.6 Positive signals (reward these) — `E-POS-1..E-POS-9`
+### 5.6 Positive signals (reward these)
 
 1. **`E-POS-1`** — Test name reads as a user story. `Anonymous_User_Signs_In_And_Reaches_Authenticated_Home` beats `LoginFlowTest`.
 2. **`E-POS-2`** — Locators derived from accessible role, accessible name, visible text, label association, or placeholder. No raw CSS or xpath in the test body.

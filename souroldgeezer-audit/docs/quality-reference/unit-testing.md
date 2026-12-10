@@ -121,6 +121,10 @@ Split into high-confidence (clear smell) and low-confidence (worth flagging, req
 9. **Disabled or stubbed-out assertions.** Trivially-true assertions (`assert(true)`, `assertEquals(1, 1)`), commented-out assertions, skip directives with no linked issue.
 10. **Snapshot / golden-file tests pinning unspecified output.** A snapshot assertion on rendered HTML, JSON, or any serialized form with no accompanying spec — pure characterization, regardless of which framework's snapshot helper is used.
 11. **Mocks of the clock, filesystem, or network that return hardcoded "real" values.** Usually indicates the test was calibrated against a specific run.
+12. **Result depends on the machine.** The subject formats, parses, compares, or reads time under the runner's locale, timezone, encoding, line endings, path separators, or message language, and the test never sets it. It passes on the author's machine and fails elsewhere ([testing-core](testing-core.md#hermetic-environment)).
+13. **Assertions that may never run.** An unawaited async test or promise, an assertion inside a callback or handler the test never proves was invoked, a loop over a collection that can be empty, or an assertion placed after the call expected to throw. The test passes when the behavior never happens. Language extensions name the idiomatic forms.
+14. **Waiting instead of completing.** A unit test polls, waits with a timeout, or sleeps for in-process work that offers a completion handle, join, controllable scheduler, or injectable clock; or it sleeps to widen a race window instead of forcing the interleaving with a barrier or latch ([testing-core](testing-core.md#synchronization-and-execution-cost)).
+15. **Host tool in a unit test.** The test runs a binary from the host, to compute an expected value or to do work the subject does in process. The result now depends on what is installed and at which version; a tool the subject itself drives belongs to the integration lane.
 
 ### 5.2 Low-confidence smells (flag, ask for context)
 
@@ -139,6 +143,10 @@ Split into high-confidence (clear smell) and low-confidence (worth flagging, req
     such as one row for `0` while a `6..15` range needs `5/6` and `15/16`.
 12. **Positive test with no sibling negative test** for a method or input that
     exposes a failure partition.
+13. **Catch-all error assertion.** The test expects any exception or error
+    (`Exception`, a bare `catch`, `toThrow()` with no type or message) where
+    the contract names a specific error. A different failure, even a typo in
+    the test, satisfies it.
 
 ### 5.3 Positive signals (reward these)
 
