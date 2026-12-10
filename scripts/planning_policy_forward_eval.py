@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -275,8 +276,13 @@ def run_case(case: dict[str, Any], harness: str, attempt: int, output_dir: Path,
     with tempfile.TemporaryDirectory(prefix=f"{harness}-{case['id']}-", dir=runs_root) as temporary:
         workdir = Path(temporary) / "repo"
         shutil.copytree(FIXTURES / case["fixture"], workdir)
-        for git_args in (["git", "init", "--quiet"], ["git", "add", "--", "."], ["git", "-c", "user.name=Forward Eval", "-c", "user.email=forward-eval@example.invalid", "commit", "--quiet", "-m", "Synthetic fixture baseline"]):
-            prepared = subprocess.run(git_args, cwd=workdir, text=True, capture_output=True, timeout=30)
+        # The throwaway fixture repo must not inherit the developer's global or
+        # system Git config (commit signing, hooks, templates, default branch).
+        fixture_git_env = {
+            **os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"
+        }
+        for git_args in (["git", "init", "--quiet", "--initial-branch=main"], ["git", "add", "--", "."], ["git", "-c", "user.name=Forward Eval", "-c", "user.email=forward-eval@example.invalid", "commit", "--quiet", "-m", "Synthetic fixture baseline"]):
+            prepared = subprocess.run(git_args, cwd=workdir, text=True, capture_output=True, timeout=30, env=fixture_git_env)
             if prepared.returncode != 0:
                 result.update(status="failed:fixture_setup", verifier="not_run", summary="could not initialize the synthetic Git fixture")
                 return result

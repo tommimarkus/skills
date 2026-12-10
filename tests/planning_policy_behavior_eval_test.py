@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -384,7 +385,7 @@ class PlanningPolicyBehaviorEvalTest(unittest.TestCase):
         self.assertGreater(len(self.runner.ledger.canon(returned)), self.runner.ledger.MAX_RETURN)
         self.assertIsNone(self.runner.bounded_return(returned, assignment))
 
-    def test_fake_host_success_uses_current_contract_without_persisting_transcript(self):
+    def run_fake_codex_case(self):
         case = next(case for case in self.forward if case["id"] == "standard-implementation")
         assignment = self.runner.handoff_for(case, "codex", 1)
         real_run = subprocess.run
@@ -399,10 +400,31 @@ class PlanningPolicyBehaviorEvalTest(unittest.TestCase):
             return subprocess.CompletedProcess(args, 0, "private host transcript", "")
 
         with tempfile.TemporaryDirectory() as temporary, patch.object(self.runner.shutil, "which", return_value="/synthetic/codex"), patch.object(self.runner.subprocess, "run", side_effect=fake_run):
-            result = self.runner.run_case(case, "codex", 1, Path(temporary), True, 30, 0.5)
+            return self.runner.run_case(case, "codex", 1, Path(temporary), True, 30, 0.5)
+
+    def test_fake_host_success_uses_current_contract_without_persisting_transcript(self):
+        result = self.run_fake_codex_case()
         self.assertEqual(result["status"], "passed")
         self.assertEqual(result["return_summary"]["acceptance"]["summary"], "one unittest passed")
         self.assertNotIn("private host transcript", json.dumps(result))
+
+    def test_synthetic_fixture_setup_ignores_the_developer_git_config(self):
+        # A developer config that signs commits or runs hooks must not reach the
+        # throwaway fixture repository the eval builds.
+        with tempfile.TemporaryDirectory() as config_dir:
+            hooks = Path(config_dir) / "hooks"
+            hooks.mkdir()
+            for hook in ("pre-commit", "commit-msg"):
+                (hooks / hook).write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+                (hooks / hook).chmod(0o755)
+            config = Path(config_dir) / "gitconfig"
+            config.write_text(
+                f"[commit]\n\tgpgsign = true\n[gpg]\n\tprogram = /bin/false\n[core]\n\thooksPath = {hooks}\n",
+                encoding="utf-8",
+            )
+            with patch.dict(os.environ, {"GIT_CONFIG_GLOBAL": str(config)}):
+                result = self.run_fake_codex_case()
+        self.assertEqual(result["status"], "passed", result.get("summary"))
 
     def test_chained_retry_prompt_carries_only_bounded_ledger_remediation(self):
         case = next(case for case in self.forward if case["id"] == "synthetic-chained-escalation")
