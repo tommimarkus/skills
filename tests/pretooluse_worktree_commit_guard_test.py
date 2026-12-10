@@ -17,7 +17,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.surface_test_lib import REPO_ROOT, run_git as _git
+from tests.surface_test_lib import REPO_ROOT, isolated_git_env, run_git as _git
 
 GUARD = REPO_ROOT / "scripts" / "agent-hooks" / "pretooluse-worktree-commit-guard.sh"
 
@@ -39,6 +39,7 @@ def _run_guard(command: str, cwd: Path, tool_name: str = "Bash") -> dict | None:
         capture_output=True,
         text=True,
         timeout=30,
+        env=isolated_git_env(),
     )
     # The guard always exits 0; allow == empty stdout, deny == JSON on stdout.
     assert proc.returncode == 0, f"guard exited {proc.returncode}: {proc.stderr}"

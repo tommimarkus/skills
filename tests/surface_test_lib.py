@@ -2,11 +2,13 @@
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
 import tempfile
 import textwrap
+from collections.abc import Mapping
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -108,12 +110,23 @@ def load_leanaudit_module(name: str, path: Path):
     return load_script_module(name, path)
 
 
+def isolated_git_env(base: Mapping[str, str] | None = None) -> dict[str, str]:
+    """Return a copy of `base` (default: os.environ) that hides the developer's global
+    and system git config (commit.gpgsign, core.hooksPath, init.templateDir, ...), so
+    fixture repos behave the same on every machine. Needs Git >= 2.32 for
+    GIT_CONFIG_GLOBAL. Fixtures must set their own identity (local user.name/email)."""
+    env = dict(os.environ if base is None else base)
+    env["GIT_CONFIG_GLOBAL"] = os.devnull
+    env["GIT_CONFIG_NOSYSTEM"] = "1"
+    return env
+
+
 def run_git(cwd, *args: str) -> None:
-    """Run a git command in cwd, raising on failure. Shared by the tests that build
-    throwaway git fixtures (version_stamp, lessons_issue, lean_engine,
-    skill_architecture_report, ...)."""
+    """Run a git command in cwd under isolated_git_env (no global/system git config),
+    raising on failure. Shared by the tests that build throwaway git fixtures
+    (version_stamp, lessons_issue, lean_engine, skill_architecture_report, ...)."""
     subprocess.run(["git", "-C", str(cwd), *args], check=True,
-                    capture_output=True, text=True)
+                    capture_output=True, text=True, env=isolated_git_env())
 
 
 def write_fixture(path: Path, content: str) -> None:

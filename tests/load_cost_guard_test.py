@@ -2,7 +2,7 @@
 import contextlib, io, json, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
-from tests.surface_test_lib import load_leanaudit_module, run_git
+from tests.surface_test_lib import isolated_git_env, load_leanaudit_module, run_git
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = (
@@ -45,7 +45,7 @@ def _init_git_repo(root: Path):
         ["git", "commit", "-m", "init"],
     ]:
         subprocess.run(cmd, cwd=str(root), check=True,
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, env=isolated_git_env())
 
 
 # ---------------------------------------------------------------------------
