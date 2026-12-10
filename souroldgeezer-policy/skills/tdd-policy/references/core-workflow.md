@@ -188,8 +188,9 @@ order:
    failure precisely represents the intended behavior.
    Unrelated failures do not establish RED; add or extend a focused test and
    observe it fail for the intended reason. RED must be able to fail where it
-   runs, and a test that skips where it runs (missing tool or setting) cannot
-   establish RED: observe it fail, in the lane that runs it. Formatting, parsing, collation, case-mapping, and time behavior may be
+   runs. A test that skips there, for a missing tool or setting, cannot
+   establish RED; observe it fail in the lane that runs it. Formatting,
+   parsing, collation, case-mapping, and time behavior may be
    unable to fail under the author's own locale or timezone, so run RED under a
    value that can fail — a comma-decimal locale, a locale with special case
    mapping, or a non-UTC zone with daylight saving. Classify the output first:
