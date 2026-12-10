@@ -49,16 +49,6 @@ than observable browser state.
 Rewrite: wait for URL, visible text, network response, enabled control, or a
 domain-specific condition.
 
-### `rust.E-HC-F4` -- browser locale or timezone left to the machine
-
-Applies to: e2e. Specializes core `E-HC-F12`.
-
-Detection: a browser context or WebDriver capability (for example `thirtyfour`
-or a Playwright binding) created without a locale or timezone override while the
-test asserts rendered dates, numbers, or localized text.
-
-Rewrite: pin locale and timezone in the context or capabilities.
-
 ### `rust.E-HC-S1` -- header-only browser security test
 
 Applies to: e2e
@@ -102,6 +92,15 @@ Applies to: e2e
 
 Detection: screenshots, logs, traces, or DOM captures are produced on failure
 and are not used as the assertion substrate.
+
+## Environment And Synchronization Idioms
+
+Applies to: e2e.
+
+- `E-HC-F12`: a browser context or WebDriver capability (for example
+  `thirtyfour` or a Playwright binding) created without a locale or timezone
+  override while the test asserts rendered dates, numbers, or localized text.
+  Good form: pin locale and timezone in the context or capabilities.
 
 ## Carve-Outs
 

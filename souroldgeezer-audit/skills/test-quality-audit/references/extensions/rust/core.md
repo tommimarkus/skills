@@ -132,26 +132,6 @@ not documented near the test or runner config.
 Rewrite: name the required resource and command, or isolate the state so the
 test can run with the normal suite.
 
-### `rust.HC-7` -- sleeping or host-dependent unit test
-
-Applies to: unit, integration (integration uses `I-HC-A12` / `I-HC-A14` / `I-LC-7`). Specializes core `HC-12`, `HC-14`, `HC-15`.
-
-Detection:
-- `std::thread::sleep` or `tokio::time::sleep` before an assertion on in-process
-  work, or between racing operations to widen the window. Good forms:
-  `tokio::time::pause()` / `advance(...)` (under `#[tokio::test(start_paused = true)]`),
-  `std::sync::Barrier`, channels, or awaiting the `JoinHandle`.
-- `std::process::Command::new("git"|"jq"|"docker"|...)` in a unit test, or a test
-  that returns early (`if which::which("x").is_err() { return; }`) so it passes
-  without running; prefer a provisioned fixture or an explicit failure.
-- `chrono::Local`, `Local::now()`, `std::env::var("TZ"|"LANG")`, `std::env::current_dir()`,
-  or `std::path::MAIN_SEPARATOR` / `std::path::Path::display()` built into an
-  expected value; use `chrono::Utc` / a fixed offset, an injected clock, and
-  literal expected separators per the contract.
-
-Low confidence for `MAIN_SEPARATOR` and `current_dir()` when the SUT itself
-exposes platform paths as its contract.
-
 ### `rust.POS-1` -- contract-derived table or property cases
 
 Applies to: unit, integration
@@ -165,6 +145,27 @@ Applies to: unit, integration
 
 Detection: a trait fake, temporary directory, fake clock, in-memory repository,
 or channel receiver lets the test assert an observable result.
+
+## Environment And Synchronization Idioms
+
+Applies to: unit, integration (integration uses `I-HC-A12` / `I-HC-A14` / `I-LC-7`).
+Keyed by core code.
+
+- `HC-14`: `std::thread::sleep` or `tokio::time::sleep` before an assertion on
+  in-process work, or between racing operations to widen the window. Good forms:
+  `tokio::time::pause()` / `advance(...)` (`#[tokio::test(start_paused = true)]`),
+  `std::sync::Barrier`, channels, awaiting the `JoinHandle`.
+- `HC-15`: `std::process::Command::new("git"|"jq"|"docker"|...)` in a unit test,
+  or an early return on tool presence (`if which::which("x").is_err() { return; }`)
+  so the test passes without running; prefer a provisioned fixture or an explicit
+  failure.
+- `HC-12`: `chrono::Local`, `Local::now()`, `std::env::var("TZ"|"LANG")`,
+  `std::env::current_dir()`, or `std::path::MAIN_SEPARATOR` /
+  `Path::display()` built into an expected value. Good forms: `chrono::Utc` or a
+  fixed offset, an injected clock, literal separators per the contract. Low
+  confidence for `MAIN_SEPARATOR` and `current_dir()` when the SUT exposes
+  platform paths as its contract.
+- `LC-13`: see `rust.LC-1`.
 
 ## Carve-Outs
 

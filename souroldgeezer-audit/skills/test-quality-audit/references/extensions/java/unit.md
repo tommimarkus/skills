@@ -41,10 +41,7 @@ Detection: `Thread.sleep`, `TimeUnit.sleep`, or arbitrary timeout waits appear
 before assertions in an in-process unit test.
 
 Rewrite: inject a fake clock, await a future/result, or expose a deterministic
-completion signal. A sleep placed to widen a race window is the same finding;
-force the interleaving with a `CountDownLatch` or `CyclicBarrier`. Awaitility
-`await().atMost(...)` around in-process work with a `Future` or latch available
-is also `HC-14` (low confidence when the work is on a framework-owned thread).
+completion signal. A sleep placed to widen a race window is the same finding.
 
 ### `java.HC-8` - assertion hides behind `assertDoesNotThrow`
 
@@ -56,21 +53,7 @@ try/catch success logic is the only oracle for value-bearing behavior.
 Rewrite: assert the returned value, state change, emitted event, or typed error
 path.
 
-### `java.HC-9` - host tool or ambient setting decides the unit result
-
-Applies to: unit. Specializes core `HC-12` and `HC-15`.
-
-Detection: `new ProcessBuilder("git"|"jq"|"docker"|...)` or `Runtime.exec` in a
-unit test; `assumeTrue(...)` / `@EnabledIf` / `@EnabledOnOs` keyed on tool
-presence; `Locale.getDefault()`, `TimeZone.getDefault()`, `ZoneId.systemDefault()`,
-`Charset.defaultCharset()`, `String.format(...)` / `toUpperCase()` without a
-`Locale`, or `File.separator` / `System.lineSeparator()` built into an expected
-value.
-
-Rewrite: inject the process boundary, pass an explicit `Locale` / `ZoneId` /
-`Clock.fixed(...)`, and write expected separators literally per the contract.
-
-## Framework-Specific Low-Confidence Smells
+## Framework-Specific Low-Confidence Smells## Framework-Specific Low-Confidence Smells
 
 ### `java.LC-4` - data provider hides inputs and expected values
 
@@ -82,17 +65,6 @@ expected value per row.
 
 Rewrite: name the cases through display names, arguments, or explicit expected
 records visible near the test.
-
-### `java.LC-6` - catch-all error assertion
-
-Applies to: unit. Specializes core `LC-13`.
-
-Detection: `assertThrows(Exception.class, ...)`, `assertThrows(Throwable.class, ...)`,
-AssertJ `isInstanceOf(Exception.class)` / `assertThatThrownBy(...)` with no type,
-message, or cause check, or a TestNG `expectedExceptions = Exception.class`.
-
-Rewrite: assert the contract's exception type plus the message, cause, or state
-that distinguishes it.
 
 ### `java.LC-5` - reflection reaches private helpers
 
@@ -127,6 +99,26 @@ Applies to: unit
 
 Detection: `CompletableFuture`, callback, channel, or executor work is awaited
 through a bounded deterministic signal before the assertion.
+
+## Environment And Synchronization Idioms
+
+Applies to: unit. Keyed by core code; `java.HC-7` above owns the sleep form.
+
+- `HC-12`: `Locale.getDefault()`, `TimeZone.getDefault()`, `ZoneId.systemDefault()`,
+  `Charset.defaultCharset()`, `String.format(...)` / `toUpperCase()` without a
+  `Locale`, or `File.separator` / `System.lineSeparator()` built into an expected
+  value. Good forms: explicit `Locale` / `ZoneId`, `Clock.fixed(...)`, literal
+  separators per the contract.
+- `HC-14`: Awaitility `await().atMost(...)` around in-process work with a
+  `Future` or latch available (low confidence on framework-owned threads);
+  race-widening sleeps. Good forms: `CountDownLatch`, `CyclicBarrier`.
+- `HC-15`: `new ProcessBuilder("git"|"jq"|"docker"|...)` or `Runtime.exec`, or
+  `assumeTrue(...)` / `@EnabledIf` / `@EnabledOnOs` keyed on tool presence.
+  Good form: inject the process boundary.
+- `LC-13`: `assertThrows(Exception.class, ...)`, `assertThrows(Throwable.class, ...)`,
+  AssertJ `isInstanceOf(Exception.class)` or `assertThatThrownBy(...)` with no
+  type, message, or cause check, TestNG `expectedExceptions = Exception.class`.
+  Good form: the contract's exception type plus message, cause, or state.
 
 ## Carve-Outs
 
